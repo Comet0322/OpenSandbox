@@ -132,8 +132,8 @@ func shortTempDir(t *testing.T) string {
 	return dir
 }
 
-func stubSignature(subject, badge, binding, authority, path string) string {
-	source := strings.Join([]string{subject, badge, binding, authority, path}, "|")
+func stubSignature(subject, credential, binding, authority, path string) string {
+	source := strings.Join([]string{subject, credential, binding, authority, path}, "|")
 	digest := sha256.Sum256([]byte(source))
 	return hex.EncodeToString(digest[:])
 }
@@ -143,9 +143,9 @@ func stubSignature(subject, badge, binding, authority, path string) string {
 func requireStubHappyDecision(t *testing.T, decision *ResolverDecision) {
 	t.Helper()
 	input := resolverTestInput()
-	expectedSignature := stubSignature(input.Subject, input.Badge, input.Binding, input.Destination.Authority, input.Request.Path)
+	expectedSignature := stubSignature(input.Subject, input.Credential, input.Binding, input.Destination.Authority, input.Request.Path)
 	require.Equal(t, map[string]string{
-		"authorization":    "Bearer test-" + input.Badge,
+		"authorization":    "Bearer test-" + input.Credential,
 		"x-test-signature": expectedSignature,
 		"x-test-subject":   input.Subject,
 	}, decision.Headers)

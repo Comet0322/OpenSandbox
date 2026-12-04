@@ -105,7 +105,6 @@ func TestCreateSandbox(t *testing.T) {
 }
 
 func TestCreateSandbox_ImageAuth(t *testing.T) {
-	registryLogin := "pw-" + t.Name()
 	_, client := newLifecycleServer(t, func(w http.ResponseWriter, r *http.Request) {
 		var req CreateSandboxRequest
 		json.NewDecoder(r.Body).Decode(&req)
@@ -116,8 +115,8 @@ func TestCreateSandbox_ImageAuth(t *testing.T) {
 		if req.Image.Auth.Username != "user" {
 			assert.Fail(t, fmt.Sprintf("Username = %q, want %q", req.Image.Auth.Username, "user"))
 		}
-		if req.Image.Auth.Password != registryLogin {
-			assert.Fail(t, fmt.Sprintf("Password = %q, want %q", req.Image.Auth.Password, registryLogin))
+		if req.Image.Auth.Password != "pass" {
+			assert.Fail(t, fmt.Sprintf("Password = %q, want %q", req.Image.Auth.Password, "pass"))
 		}
 
 		jsonResponse(w, http.StatusCreated, SandboxInfo{
@@ -130,7 +129,7 @@ func TestCreateSandbox_ImageAuth(t *testing.T) {
 	_, err := client.CreateSandbox(context.Background(), CreateSandboxRequest{
 		Image: &ImageSpec{
 			URI:  "registry.example.com/private:latest",
-			Auth: &ImageAuth{Username: "user", Password: registryLogin},
+			Auth: &ImageAuth{Username: "user", Password: "pass"},
 		},
 		Entrypoint:     []string{"/bin/sh"},
 		ResourceLimits: ResourceLimits{"cpu": "500m"},

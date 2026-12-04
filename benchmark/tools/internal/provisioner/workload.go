@@ -469,9 +469,9 @@ func buildGoldenTemplateCR(prof *profile.BenchmarkProfile, resourceNS, benchNS s
 	if publishTarget == "" {
 		publishTarget = fmt.Sprintf("oci://%s/opensandbox/templates", ephemeralRegistryHost(benchNS))
 	}
-	publishSealed := strings.TrimSpace(tpl.PublishSealedRef)
-	if publishSealed == "" {
-		publishSealed = ociPublishAuthName
+	publishSecret := strings.TrimSpace(tpl.PublishSecretRef)
+	if publishSecret == "" {
+		publishSecret = ociPublishAuthName
 	}
 
 	spec := map[string]any{
@@ -486,7 +486,7 @@ func buildGoldenTemplateCR(prof *profile.BenchmarkProfile, resourceNS, benchNS s
 			"rootfsSize": fmt.Sprintf("%dGi", diskGiB),
 			"publish":    publishTarget,
 			"publishSecretRef": map[string]any{
-				"name": publishSealed,
+				"name": publishSecret,
 			},
 		},
 		"readiness": map[string]any{
@@ -516,12 +516,12 @@ func buildGoldenTemplateCR(prof *profile.BenchmarkProfile, resourceNS, benchNS s
 	}
 }
 
-func (p *OverlayBDProvisioner) ensureResourceAwarePool(ctx context.Context, rc *resolvedClients, prof *profile.BenchmarkProfile, resourceNS string, extraPullSealeds []string) error {
+func (p *OverlayBDProvisioner) ensureResourceAwarePool(ctx context.Context, rc *resolvedClients, prof *profile.BenchmarkProfile, resourceNS string, extraPullSecrets []string) error {
 	if rc.dyn == nil {
 		return fmt.Errorf("dynamic client is required to manage SandboxPool CRs")
 	}
 
-	poolCR := buildResourceAwarePoolCRWithPullSecrets(prof, resourceNS, extraPullSealeds)
+	poolCR := buildResourceAwarePoolCRWithPullSecrets(prof, resourceNS, extraPullSecrets)
 	res := rc.dyn.Resource(sandboxPoolGVR).Namespace(resourceNS)
 	if err := upsertUnstructured(ctx, res, poolCR); err != nil {
 		return fmt.Errorf("apply SandboxPool %s/%s: %w", resourceNS, defaultPoolName, err)
@@ -562,7 +562,7 @@ func buildResourceAwarePoolCR(prof *profile.BenchmarkProfile, resourceNS string)
 	return buildResourceAwarePoolCRWithPullSecrets(prof, resourceNS, nil)
 }
 
-func buildResourceAwarePoolCRWithPullSecrets(prof *profile.BenchmarkProfile, resourceNS string, extraPullSealeds []string) *unstructured.Unstructured {
+func buildResourceAwarePoolCRWithPullSecrets(prof *profile.BenchmarkProfile, resourceNS string, extraPullSecrets []string) *unstructured.Unstructured {
 	pool := prof.Stack.FastSandbox.Pool
 	tpl := prof.Stack.Template
 
@@ -774,21 +774,21 @@ func buildResourceAwarePoolCRWithPullSecrets(prof *profile.BenchmarkProfile, res
 			},
 		}
 	}
-	mergedPullSealeds := make([]string, 0, len(pool.ImagePullSealeds)+len(extraPullSealeds))
-	for _, s := range pool.ImagePullSealeds {
+	mergedPullSecrets := make([]string, 0, len(pool.ImagePullSecrets)+len(extraPullSecrets))
+	for _, s := range pool.ImagePullSecrets {
 		if name := strings.TrimSpace(s); name != "" {
-			mergedPullSealeds = append(mergedPullSealeds, name)
+			mergedPullSecrets = append(mergedPullSecrets, name)
 		}
 	}
-	for _, s := range extraPullSealeds {
+	for _, s := range extraPullSecrets {
 		if name := strings.TrimSpace(s); name != "" {
-			mergedPullSealeds = append(mergedPullSealeds, name)
+			mergedPullSecrets = append(mergedPullSecrets, name)
 		}
 	}
-	mergedPullSealeds = uniqueStrings(mergedPullSealeds...)
-	if len(mergedPullSealeds) > 0 {
-		pullSecrets := make([]any, 0, len(mergedPullSealeds))
-		for _, name := range mergedPullSealeds {
+	mergedPullSecrets = uniqueStrings(mergedPullSecrets...)
+	if len(mergedPullSecrets) > 0 {
+		pullSecrets := make([]any, 0, len(mergedPullSecrets))
+		for _, name := range mergedPullSecrets {
 			pullSecrets = append(pullSecrets, map[string]any{"name": name})
 		}
 		fastletTemplateSpec["imagePullSecrets"] = pullSecrets
@@ -884,13 +884,13 @@ func (p *OverlayBDProvisioner) deleteBenchResources(ctx context.Context, rc *res
 		ignoreNotFound(rc.kube.CoreV1().ConfigMaps(ns).Delete(ctx, fastSandboxLoggingConfigMapName, metav1.DeleteOptions{}), ns+"/configmap/"+fastSandboxLoggingConfigMapName)
 	}
 	ignoreNotFound(rc.kube.CoreV1().ConfigMaps(resourceNS).Delete(ctx, fastSandboxRegistryConfigMapName, metav1.DeleteOptions{}), resourceNS+"/configmap/"+fastSandboxRegistryConfigMapName)
-	ignoreNotFound(rc.kube.CoreV1().Secrets(systemNS).Delete(ctx, secureAccessSealedName, metav1.DeleteOptions{}), systemNS+"/secret/"+secureAccessSealedName)
+	ignoreNotFound(rc.kube.CoreV1().Secrets(systemNS).Delete(ctx, secureAccessSecretName, metav1.DeleteOptions{}), systemNS+"/secret/"+secureAccessSecretName)
 
 	// Ephemeral registry + Redis in benchNS.
 	ignoreNotFound(rc.kube.AppsV1().Deployments(benchNS).Delete(ctx, ephemeralRegistryName, metav1.DeleteOptions{}), "deployment/"+ephemeralRegistryName)
 	ignoreNotFound(rc.kube.CoreV1().Services(benchNS).Delete(ctx, ephemeralRegistryName, metav1.DeleteOptions{}), "service/"+ephemeralRegistryName)
 	ignoreNotFound(rc.kube.CoreV1().PersistentVolumeClaims(benchNS).Delete(ctx, ephemeralRegistryName+"-data", metav1.DeleteOptions{}), "pvc/"+ephemeralRegistryName+"-data")
-	ignoreNotFound(rc.kube.CoreV1().Secrets(benchNS).Delete(ctx, ephemeralRegistryTLSSealed, metav1.DeleteOptions{}), "secret/"+ephemeralRegistryTLSSealed)
+	ignoreNotFound(rc.kube.CoreV1().Secrets(benchNS).Delete(ctx, ephemeralRegistryTLSSecret, metav1.DeleteOptions{}), "secret/"+ephemeralRegistryTLSSecret)
 
 	ignoreNotFound(rc.kube.AppsV1().Deployments(benchNS).Delete(ctx, ephemeralRedisName, metav1.DeleteOptions{}), "deployment/"+ephemeralRedisName)
 	ignoreNotFound(rc.kube.CoreV1().Services(benchNS).Delete(ctx, ephemeralRedisName, metav1.DeleteOptions{}), "service/"+ephemeralRedisName)
@@ -905,13 +905,13 @@ func (p *OverlayBDProvisioner) deleteBenchResources(ctx context.Context, rc *res
 
 	// Distributed CA and registry secrets.
 	for _, ns := range uniqueStrings(benchNS, systemNS, resourceNS) {
-		ignoreNotFound(rc.kube.CoreV1().Secrets(ns).Delete(ctx, ephemeralRegistryCASealed, metav1.DeleteOptions{}), "secret/"+ns+"/"+ephemeralRegistryCASealed)
+		ignoreNotFound(rc.kube.CoreV1().Secrets(ns).Delete(ctx, ephemeralRegistryCASecret, metav1.DeleteOptions{}), "secret/"+ns+"/"+ephemeralRegistryCASecret)
 	}
-	ignoreNotFound(rc.kube.CoreV1().Secrets(systemNS).Delete(ctx, agentRegistrySealedName, metav1.DeleteOptions{}), "secret/"+systemNS+"/"+agentRegistrySealedName)
-	publishSealed := resolvedPublishSecretName(prof)
+	ignoreNotFound(rc.kube.CoreV1().Secrets(systemNS).Delete(ctx, agentRegistrySecretName, metav1.DeleteOptions{}), "secret/"+systemNS+"/"+agentRegistrySecretName)
+	publishSecret := resolvedPublishSecretName(prof)
 	regHost := ephemeralRegistryHost(benchNS)
 	for _, ns := range uniqueStrings(resourceNS, systemNS) {
-		for _, secName := range uniqueStrings(publishSealed, ociPublishAuthName) {
+		for _, secName := range uniqueStrings(publishSecret, ociPublishAuthName) {
 			p.cleanupEphemeralPublishSecret(ctx, rc, ns, secName, regHost)
 		}
 	}
@@ -922,11 +922,11 @@ func (p *OverlayBDProvisioner) deleteBenchResources(ctx context.Context, rc *res
 	ignoreNotFound(rc.kube.CoreV1().ServiceAccounts(benchNS).Delete(ctx, runnerServiceAccountName, metav1.DeleteOptions{}), "serviceaccount/"+runnerServiceAccountName)
 }
 
-func (p *OverlayBDProvisioner) cleanupEphemeralPublishSecret(ctx context.Context, rc *resolvedClients, namespace, sealedName, regHost string) {
-	sec, err := rc.kube.CoreV1().Secrets(namespace).Get(ctx, sealedName, metav1.GetOptions{})
+func (p *OverlayBDProvisioner) cleanupEphemeralPublishSecret(ctx context.Context, rc *resolvedClients, namespace, secretName, regHost string) {
+	sec, err := rc.kube.CoreV1().Secrets(namespace).Get(ctx, secretName, metav1.GetOptions{})
 	if err != nil {
 		if !apierrors.IsNotFound(err) {
-			rc.logger.Warn("teardown secret lookup warning", "resource", "secret/"+namespace+"/"+sealedName, "error", err)
+			rc.logger.Warn("teardown secret lookup warning", "resource", "secret/"+namespace+"/"+secretName, "error", err)
 		}
 		return
 	}
@@ -935,12 +935,12 @@ func (p *OverlayBDProvisioner) cleanupEphemeralPublishSecret(ctx context.Context
 		updated := sec.DeepCopy()
 		updated.Data[corev1.DockerConfigJsonKey] = updatedCfg
 		if _, err := rc.kube.CoreV1().Secrets(namespace).Update(ctx, updated, metav1.UpdateOptions{}); err != nil {
-			rc.logger.Warn("teardown secret update warning", "resource", "secret/"+namespace+"/"+sealedName, "error", err)
+			rc.logger.Warn("teardown secret update warning", "resource", "secret/"+namespace+"/"+secretName, "error", err)
 		}
 		return
 	}
-	if err := rc.kube.CoreV1().Secrets(namespace).Delete(ctx, sealedName, metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
-		rc.logger.Warn("teardown resource deletion warning", "resource", "secret/"+namespace+"/"+sealedName, "error", err)
+	if err := rc.kube.CoreV1().Secrets(namespace).Delete(ctx, secretName, metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
+		rc.logger.Warn("teardown resource deletion warning", "resource", "secret/"+namespace+"/"+secretName, "error", err)
 	}
 }
 

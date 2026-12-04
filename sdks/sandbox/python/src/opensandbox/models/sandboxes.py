@@ -85,7 +85,7 @@ class SandboxImageSpec(BaseModel):
         # With private registry auth
         spec = SandboxImageSpec(
             "my-registry.com/image:tag",
-            auth=SandboxImageAuth(username="user", password=os.environ["REGISTRY_PASSWORD"])
+            auth=SandboxImageAuth(username="user", password="pass")
         )
     """
 

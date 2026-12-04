@@ -38,16 +38,16 @@ import (
 type workerTarget struct {
 	ProfilePath string
 	Server      string
-	Apilock     string
-	ApilockFile string
+	APIKey      string
+	APIKeyFile  string
 }
 
 func addWorkerTargetFlags(cmd *cobra.Command) *workerTarget {
 	var t workerTarget
 	cmd.Flags().StringVar(&t.ProfilePath, "profile", "", defaultProfileUsage)
 	cmd.Flags().StringVar(&t.Server, "server", "", "In-cluster opensandbox-server host:port (defaults to opensandbox-server.<systemNamespace>.svc:80)")
-	cmd.Flags().StringVar(&t.Apilock, "api-key", "", "OpenSandbox API key")
-	cmd.Flags().StringVar(&t.ApilockFile, "api-key-file", "", "Path to file containing OpenSandbox API key (preferred over --api-key)")
+	cmd.Flags().StringVar(&t.APIKey, "api-key", "", "OpenSandbox API key")
+	cmd.Flags().StringVar(&t.APIKeyFile, "api-key-file", "", "Path to file containing OpenSandbox API key (preferred over --api-key)")
 	return &t
 }
 
@@ -57,7 +57,7 @@ func (t *workerTarget) sdkConfig() (*profile.BenchmarkProfile, opensandbox.Conne
 	if err != nil {
 		return nil, opensandbox.ConnectionConfig{}, err
 	}
-	apilock, err := resolveAPIKey(t.Apilock, t.ApilockFile)
+	apiKey, err := resolveAPIKey(t.APIKey, t.APIKeyFile)
 	if err != nil {
 		return nil, opensandbox.ConnectionConfig{}, err
 	}
@@ -65,16 +65,16 @@ func (t *workerTarget) sdkConfig() (*profile.BenchmarkProfile, opensandbox.Conne
 	if server == "" {
 		server = defaultServerDomain(prof)
 	}
-	return prof, opensandbox.ConnectionConfig{Domain: server, Protocol: "http", APIKey: apilock}, nil
+	return prof, opensandbox.ConnectionConfig{Domain: server, Protocol: "http", APIKey: apiKey}, nil
 }
 
-func resolveAPIKey(apilock, apilockFile string) (string, error) {
-	if apilockFile == "" {
-		return apilock, nil
+func resolveAPIKey(apiKey, apiKeyFile string) (string, error) {
+	if apiKeyFile == "" {
+		return apiKey, nil
 	}
-	rawKey, err := os.ReadFile(apilockFile)
+	rawKey, err := os.ReadFile(apiKeyFile)
 	if err != nil {
-		return "", fmt.Errorf("read api-key-file %q: %w", apilockFile, err)
+		return "", fmt.Errorf("read api-key-file %q: %w", apiKeyFile, err)
 	}
 	return strings.TrimSpace(string(rawKey)), nil
 }
@@ -139,8 +139,8 @@ func (a *App) newWorkerRunCmd() *cobra.Command {
 	cmd.Flags().StringVar(&opts.SuitesFlag, "suite", "all", "Comma-separated suite names or 'all'")
 	cmd.Flags().StringVar(&opts.OutputDir, "output", "/tmp/run-bundle", "Output directory inside Runner Pod")
 	cmd.Flags().StringVar(&opts.ServerDomain, "server", "", "In-cluster opensandbox-server host:port (defaults to opensandbox-server.<systemNamespace>.svc:80)")
-	cmd.Flags().StringVar(&opts.Apilock, "api-key", "", "OpenSandbox API key")
-	cmd.Flags().StringVar(&opts.ApilockFile, "api-key-file", "", "Path to file containing OpenSandbox API key (preferred over --api-key)")
+	cmd.Flags().StringVar(&opts.APIKey, "api-key", "", "OpenSandbox API key")
+	cmd.Flags().StringVar(&opts.APIKeyFile, "api-key-file", "", "Path to file containing OpenSandbox API key (preferred over --api-key)")
 	cmd.Flags().StringVar(&opts.RunID, "run-id", "", "Benchmark run identifier")
 	cmd.Flags().IntVar(&opts.Cycles, "cycles", 1, "Number of consecutive benchmark cycles to execute")
 	cmd.Flags().IntVar(&opts.Warmup, "warmup", 2, "Unmeasured warmup sandbox creations per suite (0 disables warmup)")

@@ -233,20 +233,20 @@ func revisionIntegrationLaunchConfig(
 	return &mitmTransparent{running: running, revisionSession: session, revisionOwner: owner, currentGen: 1}, child, config
 }
 
-func integrationVaultRequest(sealed string) credentialvault.CreateRequest {
-	source, _ := json.Marshal(map[string]string{"type": "inline", "value": sealed})
+func integrationVaultRequest(secret string) credentialvault.CreateRequest {
+	source, _ := json.Marshal(map[string]string{"type": "inline", "value": secret})
 	return credentialvault.CreateRequest{
 		Credentials: []credentialvault.Credential{{Name: "token", Source: source}},
-		Bindings:    []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{"api.example.com"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Badge: "token"}}},
+		Bindings:    []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{"api.example.com"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Credential: "token"}}},
 	}
 }
 
 // revisionIntegrationCreateRendered commits a vault through the real
 // Prepare/ActiveSnapshot/Commit path so the rendered snapshot exists for the
 // production capture path (plain Store.Create leaves the snapshot unrendered).
-func revisionIntegrationCreateRendered(t *testing.T, s *policyServer, sealed string) {
+func revisionIntegrationCreateRendered(t *testing.T, s *policyServer, secret string) {
 	t.Helper()
-	mutation, err := s.credentialVault.PrepareCreate(integrationVaultRequest(sealed), s.effectivePolicy())
+	mutation, err := s.credentialVault.PrepareCreate(integrationVaultRequest(secret), s.effectivePolicy())
 	require.NoError(t, err)
 	_, err = mutation.ActiveSnapshot(context.Background())
 	require.NoError(t, err)

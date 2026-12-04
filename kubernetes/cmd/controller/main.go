@@ -251,14 +251,14 @@ func main() {
 	var snapshotRegistryInsecure bool
 	flag.BoolVar(&snapshotRegistryInsecure, "snapshot-registry-insecure", false, "Use insecure registry mode when pushing snapshot images.")
 
-	var snapshotPushSealed string
-	flag.StringVar(&snapshotPushSealed, "snapshot-push-secret", "", "K8s Secret name for pushing snapshots to registry.")
+	var snapshotPushSecret string
+	flag.StringVar(&snapshotPushSecret, "snapshot-push-secret", "", "K8s Secret name for pushing snapshots to registry.")
 
-	var imageCommitterPullSealed string
-	flag.StringVar(&imageCommitterPullSealed, "image-committer-pull-secret", "", "K8s Secret name for pulling the image-committer image in commit Jobs. Required when imageCommitterImage is in a private registry.")
+	var imageCommitterPullSecret string
+	flag.StringVar(&imageCommitterPullSecret, "image-committer-pull-secret", "", "K8s Secret name for pulling the image-committer image in commit Jobs. Required when imageCommitterImage is in a private registry.")
 
-	var resumePullSealed string
-	flag.StringVar(&resumePullSealed, "resume-pull-secret", "", "K8s Secret name for pulling snapshot images during resume.")
+	var resumePullSecret string
+	flag.StringVar(&resumePullSecret, "resume-pull-secret", "", "K8s Secret name for pulling snapshot images during resume.")
 
 	opts := zap.Options{}
 	opts.BindFlags(flag.CommandLine)
@@ -526,7 +526,7 @@ func main() {
 		Client:              mgr.GetClient(),
 		Scheme:              mgr.GetScheme(),
 		Recorder:            mgr.GetEventRecorderFor("batchsandbox-controller"),
-		ResumePullSealed:    resumePullSealed,
+		ResumePullSecret:    resumePullSecret,
 		ProfileStore:        profileStore,
 		StatusRVExpectation: expectations.NewResourceVersionExpectation(),
 		FeatureConfig:       featureConfig,
@@ -556,8 +556,8 @@ func main() {
 		SnapshotRegistry:          snapshotRegistry,
 		SnapshotImageURITemplate:  snapshotImageURITemplate,
 		SnapshotRegistryInsecure:  snapshotRegistryInsecure,
-		SnapshotPushSealed:        snapshotPushSealed,
-		ImageCommitterPullSealed:  imageCommitterPullSealed,
+		SnapshotPushSecret:        snapshotPushSecret,
+		ImageCommitterPullSecret:  imageCommitterPullSecret,
 		ImageCommitterPodTemplate: imageCommitterPodTemplate,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "SandboxSnapshot")

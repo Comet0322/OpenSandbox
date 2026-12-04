@@ -249,7 +249,7 @@ func TestFastSandboxSubjectDispatchNonAuthorityReplay(t *testing.T) {
 			s.mu.Unlock()
 			h := readinessReceiver(t, s)
 			target := lifecycleTarget(t, testUID, testFenceR, testFenceA)
-			transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, target, h.MaxSnapshotBytes)
+			transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, target, h.MaxSnapshotBytes)
 			require.NoError(t, err)
 			require.Eventually(t, func() bool {
 				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -313,7 +313,7 @@ func TestSubjectDispatchIPC(t *testing.T) {
 		}
 		raw, e := json.Marshal(body)
 		require.NoError(t, e)
-		_, data := c.response(t, "/v2/subjects/"+op, raw, c.ticket, false)
+		_, data := c.response(t, "/v2/subjects/"+op, raw, c.token, false)
 		var receipt revision.LifecycleReceipt
 		require.NoError(t, json.Unmarshal(data, &receipt))
 		return receipt
@@ -338,7 +338,7 @@ func TestSubjectDispatchIPC(t *testing.T) {
 
 func TestSubjectDispatchLifecycleClient(t *testing.T) {
 	c := launchSubjectIPCChild(t)
-	client, e := revision.NewSubjectLifecycleClient(c.socket, c.ticket, "subject-test-control")
+	client, e := revision.NewSubjectLifecycleClient(c.socket, c.token, "subject-test-control")
 	require.NoError(t, e)
 	register, ok := any(client).(interface {
 		Register(context.Context, revision.SubjectTarget, ...netip.Addr) (revision.LifecycleReceipt, error)
@@ -433,9 +433,9 @@ func TestFastSandboxSubjectDispatchWorkerSuspend(t *testing.T) {
 	mismatchMutationVault(t, s, owner)
 	require.Equal(t, 503, doActionsV2Relay(t, s, "GET", vaultStatePrefix+owner.SandboxUID, owner, "").Code)
 	waitLifecycleIdle(t, s, h, 2)
-	probe := &subjectIPCChild{socket: h.SocketPath, ticket: h.SessionTicket}
+	probe := &subjectIPCChild{socket: h.SocketPath, token: h.SessionToken}
 	raw, _ := json.Marshal(map[string]string{"controlGeneration": h.ControlGeneration})
-	_, body := probe.response(t, "/v2/subjects/lifecycle-status", raw, h.SessionTicket, false)
+	_, body := probe.response(t, "/v2/subjects/lifecycle-status", raw, h.SessionToken, false)
 	var receipt struct {
 		Operation string
 		Result    revision.LifecycleResult
@@ -453,9 +453,9 @@ func TestFastSandboxSubjectDispatchWorkerFailedUnload(t *testing.T) {
 	s, _, _ := fastSandboxTestServer(t)
 	readinessDrain(t, s)
 	require.Equal(t, 200, doAction(t, s, bindBody(t, testUID, testIP, testFenceR, testFenceA, 1, vaultAllowPolicy())).Code)
-	client, e := revision.NewSubjectLifecycleClient(c.socket, c.ticket, "subject-test-control")
+	client, e := revision.NewSubjectLifecycleClient(c.socket, c.token, "subject-test-control")
 	require.NoError(t, e)
-	h := mitmproxy.SubjectRevisionIPCConfig{SocketPath: c.socket, SessionTicket: c.ticket, ControlGeneration: "subject-test-control", MaxSnapshotBytes: 65536}
+	h := mitmproxy.SubjectRevisionIPCConfig{SocketPath: c.socket, SessionToken: c.token, ControlGeneration: "subject-test-control", MaxSnapshotBytes: 65536}
 	s.publishSubjectClient(client, h)
 	waitReadiness(t, s, testUID, testFenceR, testFenceA)
 	target := lifecycleTarget(t, testUID, testFenceR, testFenceA)

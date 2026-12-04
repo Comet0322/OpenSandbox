@@ -126,7 +126,7 @@ func TestStoreReloadInstallsExactRevision(t *testing.T) {
 		Bindings: []Binding{{
 			Name:  "api",
 			Match: Match{Hosts: []string{"code.example.com"}},
-			Auth:  Auth{Type: "bearer", Badge: "tok"},
+			Auth:  Auth{Type: "bearer", Credential: "tok"},
 		}},
 	}
 	require.NoError(t, store.Reload(7, CreateRequest(body), pol))
@@ -159,7 +159,7 @@ func TestStoreReloadValidationFailureKeepsPreviousContents(t *testing.T) {
 	// A binding referencing an unknown credential is rejected, last-good kept.
 	bad := CreateRequest{
 		Credentials: []Credential{{Name: "tok", Source: json.RawMessage(`{"type":"inline","value":"x"}`)}},
-		Bindings:    []Binding{{Name: "api", Match: Match{Hosts: []string{"code.example.com"}}, Auth: Auth{Type: "bearer", Badge: "ghost"}}},
+		Bindings:    []Binding{{Name: "api", Match: Match{Hosts: []string{"code.example.com"}}, Auth: Auth{Type: "bearer", Credential: "ghost"}}},
 	}
 	err = store.Reload(9, bad, pol)
 	assert.Error(t, err)
@@ -183,7 +183,7 @@ func body(t *testing.T) VaultFileBody {
 		Bindings: []Binding{{
 			Name:  "api",
 			Match: Match{Hosts: []string{"code.example.com"}},
-			Auth:  Auth{Type: "bearer", Badge: "tok"},
+			Auth:  Auth{Type: "bearer", Credential: "tok"},
 		}},
 	}
 }

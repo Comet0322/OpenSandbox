@@ -49,10 +49,6 @@ from opensandbox_cli.commands.terminal import stream_pty
 from opensandbox_cli.config import load_config_file
 from opensandbox_cli.main import cli
 from opensandbox_cli.output import OutputFormatter
-import secrets
-
-# Throwaway registry login, drawn per test run so no fixed value ships in source.
-_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 @pytest.fixture()
@@ -339,7 +335,7 @@ class TestSandboxCreate:
                     "--image-auth-username",
                     "alice",
                     "--image-auth-password",
-                    _REGISTRY_LOGIN,
+                    "secret-token",
                 ],
                 catch_exceptions=False,
             )
@@ -350,7 +346,7 @@ class TestSandboxCreate:
         assert image_arg.image == "private.example.com/team/app:latest"
         assert image_arg.auth is not None
         assert image_arg.auth.username == "alice"
-        assert image_arg.auth.password == _REGISTRY_LOGIN
+        assert image_arg.auth.password == "secret-token"
 
     def test_create_loads_volumes_from_file(self, runner: CliRunner, tmp_path: Path) -> None:
         mock_sb = MagicMock()
@@ -611,7 +607,7 @@ class TestSandboxCreate:
         request_path.write_text(json.dumps({
             "image": {
                 "uri": "private.example.com/team/app:latest",
-                "auth": {"username": "alice", "password": _REGISTRY_LOGIN},
+                "auth": {"username": "alice", "password": "secret-token"},
             },
             "timeout": 600,
         }))
@@ -633,7 +629,7 @@ class TestSandboxCreate:
         assert image_arg.image == "private.example.com/team/app:latest"
         assert image_arg.auth is not None
         assert image_arg.auth.username == "alice"
-        assert image_arg.auth.password == _REGISTRY_LOGIN
+        assert image_arg.auth.password == "secret-token"
 
     def test_create_from_file_supports_manual_cleanup(
         self, runner: CliRunner, tmp_path: Path

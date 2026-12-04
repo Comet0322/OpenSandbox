@@ -567,15 +567,15 @@ func (d *fastSandboxSubjectDrain) observeTransitionLocked(ctx context.Context, e
 func subjectTransition(intent fastSandboxSubjectIntent) string {
 	switch {
 	case intent.replay:
-		return telemetry.BadgeTransitionReplay
+		return telemetry.CredentialTransitionReplay
 	case intent.snapshot != nil:
-		return telemetry.BadgeTransitionInstall
+		return telemetry.CredentialTransitionInstall
 	case intent.unload:
-		return telemetry.BadgeTransitionUnload
+		return telemetry.CredentialTransitionUnload
 	case intent.suspend:
-		return telemetry.BadgeTransitionSuspend
+		return telemetry.CredentialTransitionSuspend
 	default:
-		return telemetry.BadgeTransitionRegister
+		return telemetry.CredentialTransitionRegister
 	}
 }
 
@@ -585,16 +585,16 @@ func subjectTransition(intent fastSandboxSubjectIntent) string {
 func subjectLifecycleResult(intent fastSandboxSubjectIntent, receipt revision.LifecycleReceipt, err error, pending func() bool) string {
 	switch {
 	case err == nil:
-		return telemetry.BadgeTransitionOK
+		return telemetry.CredentialTransitionOK
 	case receipt.LifecycleSequence != 0:
 		if intent.suspend && (receipt.Result.Outcome == "subject_unknown" || receipt.Result.Outcome == "subject_generation_mismatch") {
-			return telemetry.BadgeTransitionOK // same confirmed no-op as recordResultLocked
+			return telemetry.CredentialTransitionOK // same confirmed no-op as recordResultLocked
 		}
-		return telemetry.BadgeTransitionRejected
+		return telemetry.CredentialTransitionRejected
 	case pending():
-		return telemetry.BadgeTransitionIndeterminate
+		return telemetry.CredentialTransitionIndeterminate
 	default:
-		return telemetry.BadgeTransitionFailed
+		return telemetry.CredentialTransitionFailed
 	}
 }
 
@@ -604,13 +604,13 @@ func subjectLifecycleResult(intent fastSandboxSubjectIntent, receipt revision.Li
 func subjectInstallResult(installer *fastSandboxSubjectInstaller, err error, installed bool) string {
 	switch {
 	case installer.transport.rejection != nil:
-		return telemetry.BadgeTransitionRejected
+		return telemetry.CredentialTransitionRejected
 	case installed:
-		return telemetry.BadgeTransitionOK
+		return telemetry.CredentialTransitionOK
 	case err == nil, errors.Is(err, revision.ErrInvalid), errors.Is(err, revision.ErrPrepareRejected):
-		return telemetry.BadgeTransitionFailed
+		return telemetry.CredentialTransitionFailed
 	default:
-		return telemetry.BadgeTransitionIndeterminate
+		return telemetry.CredentialTransitionIndeterminate
 	}
 }
 
@@ -894,7 +894,7 @@ func (t *fastSandboxInstallTransport) localIdentity(id revision.Identity) revisi
 }
 
 func newFastSandboxSubjectInstaller(h mitmproxy.SubjectRevisionIPCConfig, target revision.SubjectTarget, last *int64) (*fastSandboxSubjectInstaller, error) {
-	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, target, h.MaxSnapshotBytes)
+	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, target, h.MaxSnapshotBytes)
 	if err != nil {
 		return nil, err
 	}

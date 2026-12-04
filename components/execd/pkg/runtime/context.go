@@ -190,8 +190,8 @@ func (c *Controller) waitForJupyterContext(ctx context.Context, req CreateContex
 }
 
 func (c *Controller) createJupyterContext(request CreateContextRequest) (*jupyter.Client, *jupytersession.Session, error) {
-	tickets := c.jupyterTokens()
-	if c.baseURL == "" || len(tickets) == 0 {
+	tokens := c.jupyterTokens()
+	if c.baseURL == "" || len(tokens) == 0 {
 		return nil, nil, errJupyterNotConfigured
 	}
 
@@ -201,8 +201,8 @@ func (c *Controller) createJupyterContext(request CreateContextRequest) (*jupyte
 		err    error
 	)
 	var unsupported error
-	for _, ticket := range tickets {
-		candidateClient := c.jupyterClientWithToken(ticket)
+	for _, token := range tokens {
+		candidateClient := c.jupyterClientWithToken(token)
 		kernel, err = c.searchKernel(candidateClient, request.Language)
 		if err == nil {
 			client = candidateClient
@@ -270,17 +270,17 @@ func (c *Controller) jupyterClient() *jupyter.Client {
 // websocket and is not affected.
 var jupyterRequestTimeout = 30 * time.Second
 
-func (c *Controller) jupyterClientWithToken(ticket string) *jupyter.Client {
+func (c *Controller) jupyterClientWithToken(token string) *jupyter.Client {
 	httpClient := &http.Client{
 		Timeout: jupyterRequestTimeout,
 		Transport: &jupyter.AuthTransport{
-			Ticket: ticket,
-			Base:   http.DefaultTransport,
+			Token: token,
+			Base:  http.DefaultTransport,
 		},
 	}
 
 	return jupyter.NewClient(c.baseURL,
-		jupyter.WithToken(ticket),
+		jupyter.WithToken(token),
 		jupyter.WithHTTPClient(httpClient))
 }
 

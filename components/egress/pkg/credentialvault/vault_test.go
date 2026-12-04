@@ -74,9 +74,9 @@ func testCredentialVaultRequest() CreateRequest {
 					Paths:   []string{"/api/v8/*"},
 				},
 				Auth: Auth{
-					Type:  "apiKey",
-					Name:  "PRIVATE-TOKEN",
-					Badge: "gitlab-token",
+					Type:       "apiKey",
+					Name:       "PRIVATE-TOKEN",
+					Credential: "gitlab-token",
 				},
 			},
 		},
@@ -272,7 +272,7 @@ func TestCredentialVaultRendersScopedSubstitutions(t *testing.T) {
 					Type: "passthrough",
 					Substitutions: []Substitution{
 						{
-							Badge:       "client-secret",
+							Credential:  "client-secret",
 							Placeholder: "__client_secret__",
 							In:          []string{"body", "query", "path", "body"},
 						},
@@ -391,9 +391,9 @@ func TestCredentialVaultRejectsReservedAndDuplicateHeaderNamesCaseInsensitively(
 		Name:  "bad",
 		Match: Match{Hosts: []string{"code.example.com"}},
 		Auth: Auth{
-			Type:  "apiKey",
-			Name:  "Content-Length",
-			Badge: "token",
+			Type:       "apiKey",
+			Name:       "Content-Length",
+			Credential: "token",
 		},
 	})
 	require.ErrorContains(t, err, "reserved credential header name")
@@ -404,8 +404,8 @@ func TestCredentialVaultRejectsReservedAndDuplicateHeaderNamesCaseInsensitively(
 		Auth: Auth{
 			Type: "customHeaders",
 			Headers: []CustomHeaderEntry{
-				{Name: "X-Access-Token", Badge: "a"},
-				{Name: "x-access-token", Badge: "b"},
+				{Name: "X-Access-Token", Credential: "a"},
+				{Name: "x-access-token", Credential: "b"},
 			},
 		},
 	})
@@ -419,7 +419,7 @@ func TestCredentialVaultRejectsInvalidSubstitution(t *testing.T) {
 		Auth: Auth{
 			Type: "passthrough",
 			Substitutions: []Substitution{
-				{Badge: "token", Placeholder: "__token__", In: []string{"cookie"}},
+				{Credential: "token", Placeholder: "__token__", In: []string{"cookie"}},
 			},
 		},
 	})
@@ -431,7 +431,7 @@ func TestCredentialVaultRejectsInvalidSubstitution(t *testing.T) {
 		Auth: Auth{
 			Type: "passthrough",
 			Substitutions: []Substitution{
-				{Badge: "token", Placeholder: " ", In: []string{"body"}},
+				{Credential: "token", Placeholder: " ", In: []string{"body"}},
 			},
 		},
 	})
@@ -445,7 +445,7 @@ func TestCredentialVaultPreservesSubstitutionPlaceholderWhitespace(t *testing.T)
 		Auth: Auth{
 			Type: "passthrough",
 			Substitutions: []Substitution{
-				{Badge: "token", Placeholder: " __token__ ", In: []string{" Body ", "body"}},
+				{Credential: "token", Placeholder: " __token__ ", In: []string{" Body ", "body"}},
 			},
 		},
 	})
@@ -461,8 +461,8 @@ func TestCredentialVaultRejectsDuplicateSubstitutionPlaceholderSurface(t *testin
 		Auth: Auth{
 			Type: "passthrough",
 			Substitutions: []Substitution{
-				{Badge: "primary", Placeholder: "__token__", In: []string{"body"}},
-				{Badge: "secondary", Placeholder: "__token__", In: []string{"query", "body"}},
+				{Credential: "primary", Placeholder: "__token__", In: []string{"body"}},
+				{Credential: "secondary", Placeholder: "__token__", In: []string{"query", "body"}},
 			},
 		},
 	})
@@ -477,7 +477,7 @@ func TestCredentialVaultRejectsPassthroughIgnoredFields(t *testing.T) {
 	}{
 		{
 			name: "credential",
-			auth: Auth{Type: "passthrough", Badge: "api-token"},
+			auth: Auth{Type: "passthrough", Credential: "api-token"},
 			want: "does not accept credential",
 		},
 		{
@@ -489,7 +489,7 @@ func TestCredentialVaultRejectsPassthroughIgnoredFields(t *testing.T) {
 			name: "headers",
 			auth: Auth{
 				Type:    "passthrough",
-				Headers: []CustomHeaderEntry{{Name: "X-Token", Badge: "api-token"}},
+				Headers: []CustomHeaderEntry{{Name: "X-Token", Credential: "api-token"}},
 			},
 			want: "does not accept headers",
 		},
@@ -517,8 +517,8 @@ func TestCredentialVaultRejectsNonFQDNBindingHosts(t *testing.T) {
 			Name:  "bad-host",
 			Match: Match{Hosts: []string{host}},
 			Auth: Auth{
-				Type:  "bearer",
-				Badge: "token",
+				Type:       "bearer",
+				Credential: "token",
 			},
 		})
 		require.Error(t, err, host)
@@ -540,7 +540,7 @@ func TestCredentialVaultRejectsNonStandardPorts(t *testing.T) {
 		_, err := normalizeBinding(Binding{
 			Name:  "test",
 			Match: Match{Hosts: []string{"api.example.com"}, Ports: tc.ports},
-			Auth:  Auth{Type: "bearer", Badge: "token"},
+			Auth:  Auth{Type: "bearer", Credential: "token"},
 		})
 		if tc.wantErr {
 			require.ErrorContains(t, err, "unsupported port", "ports=%v", tc.ports)
@@ -583,7 +583,7 @@ func TestCredentialVaultRejectsUnknownSubstitutionCredential(t *testing.T) {
 				Auth: Auth{
 					Type: "passthrough",
 					Substitutions: []Substitution{
-						{Badge: "missing", Placeholder: "__missing__", In: []string{"body"}},
+						{Credential: "missing", Placeholder: "__missing__", In: []string{"body"}},
 					},
 				},
 			},
@@ -627,7 +627,7 @@ func testExchangeVaultRequest() CreateRequest {
 					Methods: []string{"GET"},
 					Paths:   []string{"/*"},
 				},
-				Auth: Auth{Badge: "spi-signer"},
+				Auth: Auth{Credential: "spi-signer"},
 			},
 		},
 	}
@@ -648,7 +648,7 @@ func TestCredentialVaultTypelessExchangeAuthSanitizesAndRendersMarker(t *testing
 	state, err := store.Create(testExchangeVaultRequest(), testExchangePolicy(t))
 	require.NoError(t, err)
 	require.Equal(t, []Metadata{{Name: "spi-signer", SourceType: "exchange", Revision: 1}}, state.Credentials)
-	require.Equal(t, AuthMetadata{Badge: "spi-signer"}, state.Bindings[0].Auth)
+	require.Equal(t, AuthMetadata{Credential: "spi-signer"}, state.Bindings[0].Auth)
 	require.NotContains(t, string(mustMarshal(state)), "unix:///run/spi/spi-signer.sock")
 
 	snapshot, err := store.ActiveSnapshot()
@@ -656,7 +656,7 @@ func TestCredentialVaultTypelessExchangeAuthSanitizesAndRendersMarker(t *testing
 	require.Len(t, snapshot.Bindings, 1)
 	require.Empty(t, snapshot.Bindings[0].Headers)
 	require.Empty(t, *snapshot.Bindings[0].Substitutions)
-	require.Equal(t, &ExchangeRef{Badge: "spi-signer"}, snapshot.Bindings[0].Exchange)
+	require.Equal(t, &ExchangeRef{Credential: "spi-signer"}, snapshot.Bindings[0].Exchange)
 	require.Empty(t, snapshot.Redactions)
 	require.JSONEq(t, `{
 		"revision": 1,
@@ -722,10 +722,10 @@ func TestCredentialVaultTypelessAuthRejectsExtraFields(t *testing.T) {
 		auth Auth
 	}{
 		{"missing credential", Auth{}},
-		{"blank credential", Auth{Badge: "   "}},
-		{"with name", Auth{Badge: "spi-signer", Name: "x-signature"}},
-		{"with headers", Auth{Badge: "spi-signer", Headers: []CustomHeaderEntry{{Name: "x-a", Badge: "spi-signer"}}}},
-		{"with substitutions", Auth{Badge: "spi-signer", Substitutions: []Substitution{{Badge: "spi-signer", Placeholder: "__t__", In: []string{"header"}}}}},
+		{"blank credential", Auth{Credential: "   "}},
+		{"with name", Auth{Credential: "spi-signer", Name: "x-signature"}},
+		{"with headers", Auth{Credential: "spi-signer", Headers: []CustomHeaderEntry{{Name: "x-a", Credential: "spi-signer"}}}},
+		{"with substitutions", Auth{Credential: "spi-signer", Substitutions: []Substitution{{Credential: "spi-signer", Placeholder: "__t__", In: []string{"header"}}}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -750,27 +750,27 @@ func TestCredentialVaultCrossLockRejectsMixedSourceReferences(t *testing.T) {
 	}{
 		{
 			name:   "bearer references exchange",
-			auth:   Auth{Type: "bearer", Badge: "spi-signer"},
+			auth:   Auth{Type: "bearer", Credential: "spi-signer"},
 			unwant: "only the typeless auth form may use exchange credentials",
 		},
 		{
 			name:   "apiKey references exchange",
-			auth:   Auth{Type: "apiKey", Name: "x-token", Badge: "spi-signer"},
+			auth:   Auth{Type: "apiKey", Name: "x-token", Credential: "spi-signer"},
 			unwant: "only the typeless auth form may use exchange credentials",
 		},
 		{
 			name:   "customHeaders references exchange",
-			auth:   Auth{Type: "customHeaders", Headers: []CustomHeaderEntry{{Name: "x-token", Badge: "spi-signer"}}},
+			auth:   Auth{Type: "customHeaders", Headers: []CustomHeaderEntry{{Name: "x-token", Credential: "spi-signer"}}},
 			unwant: "only the typeless auth form may use exchange credentials",
 		},
 		{
 			name:   "typeless references inline",
-			auth:   Auth{Badge: "gitlab-token"},
+			auth:   Auth{Credential: "gitlab-token"},
 			unwant: "requires an exchange credential",
 		},
 		{
 			name:   "substitution references exchange",
-			auth:   Auth{Type: "passthrough", Substitutions: []Substitution{{Badge: "spi-signer", Placeholder: "__t__", In: []string{"header"}}}},
+			auth:   Auth{Type: "passthrough", Substitutions: []Substitution{{Credential: "spi-signer", Placeholder: "__t__", In: []string{"header"}}}},
 			unwant: "substitution cannot reference the exchange credential",
 		},
 	}
@@ -805,7 +805,7 @@ func TestCredentialVaultMixedInlineAndExchangeBindingsAreValid(t *testing.T) {
 	request.Bindings = append(request.Bindings, Binding{
 		Name:  "gitlab-api",
 		Match: Match{Hosts: []string{"code.example.com"}, Methods: []string{"GET"}, Paths: []string{"/api/*"}},
-		Auth:  Auth{Type: "apiKey", Name: "private-token", Badge: "gitlab-token"},
+		Auth:  Auth{Type: "apiKey", Name: "private-token", Credential: "gitlab-token"},
 	})
 	pol := testCredentialPolicy(t, `{"defaultAction":"deny","egress":[
 		{"action":"allow","target":"api.internal.example.com"},
@@ -823,7 +823,7 @@ func TestCredentialVaultMixedInlineAndExchangeBindingsAreValid(t *testing.T) {
 		byName[binding.Name] = binding
 	}
 	require.Nil(t, byName["gitlab-api"].Exchange)
-	require.Equal(t, &ExchangeRef{Badge: "spi-signer"}, byName["internal-api"].Exchange)
+	require.Equal(t, &ExchangeRef{Credential: "spi-signer"}, byName["internal-api"].Exchange)
 	require.Equal(t, "secret-token", byName["gitlab-api"].Headers[0].Value)
 	require.Contains(t, snapshot.Redactions, "secret-token")
 }
@@ -907,7 +907,7 @@ func TestCredentialVaultLiveRevisionRuntimeExchangeAdmission(t *testing.T) {
 				}
 				snapshot, err := store.ActiveSnapshot()
 				require.NoError(t, err)
-				require.Equal(t, &ExchangeRef{Badge: "spi-signer"}, snapshot.Bindings[0].Exchange)
+				require.Equal(t, &ExchangeRef{Credential: "spi-signer"}, snapshot.Bindings[0].Exchange)
 			})
 		}
 	}
@@ -938,7 +938,7 @@ func TestCredentialVaultExchangeReloadRequiresNoResolverListener(t *testing.T) {
 	snapshot, err := store.ActiveSnapshot()
 	require.NoError(t, err)
 	require.Equal(t, int64(4), snapshot.Revision)
-	require.Equal(t, &ExchangeRef{Badge: "spi-signer"}, snapshot.Bindings[0].Exchange)
+	require.Equal(t, &ExchangeRef{Credential: "spi-signer"}, snapshot.Bindings[0].Exchange)
 
 	closed := NewStore(nil, func() bool { return true })
 	err = closed.Reload(4, testExchangeVaultRequest(), testExchangePolicy(t))
@@ -955,20 +955,20 @@ func TestCredentialVaultExchangeVaultFileV1RoundTrip(t *testing.T) {
 	_, decoded, err := DecodeVaultFile(encoded)
 	require.NoError(t, err)
 	require.JSONEq(t, string(mustMarshal(body.Credentials[0].Source)), string(decoded.Credentials[0].Source))
-	require.Equal(t, Auth{Badge: "spi-signer"}, decoded.Bindings[0].Auth)
+	require.Equal(t, Auth{Credential: "spi-signer"}, decoded.Bindings[0].Auth)
 
 	store := testResolverReadyStore()
 	require.NoError(t, store.Reload(2, CreateRequest(decoded), testExchangePolicy(t)))
 	snapshot, err := store.ActiveSnapshot()
 	require.NoError(t, err)
-	require.Equal(t, &ExchangeRef{Badge: "spi-signer"}, snapshot.Bindings[0].Exchange)
+	require.Equal(t, &ExchangeRef{Credential: "spi-signer"}, snapshot.Bindings[0].Exchange)
 }
 
 func TestRenderInjectionHeadersRejectsTypelessDefense(t *testing.T) {
-	badges := map[string]record{
+	credentials := map[string]record{
 		"spi-signer": {Name: "spi-signer", SourceType: "exchange", Source: &exchangeSource{endpoint: "unix:///run/spi.sock"}},
 	}
-	headers, redactions, err := renderInjectionHeaders(context.Background(), Auth{Badge: "spi-signer"}, badges)
+	headers, redactions, err := renderInjectionHeaders(context.Background(), Auth{Credential: "spi-signer"}, credentials)
 	require.ErrorContains(t, err, "cannot be rendered as static injection headers")
 	require.Nil(t, headers)
 	require.Nil(t, redactions)
@@ -991,12 +991,12 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 				{
 					Name:  "platform-exchange",
 					Match: Match{Hosts: []string{"*.internal.example.com"}, Methods: []string{"GET", "POST"}, Paths: []string{"/*"}},
-					Auth:  Auth{Badge: "workload-id"},
+					Auth:  Auth{Credential: "workload-id"},
 				},
 				{
 					Name:  "callback-static",
 					Match: Match{Hosts: []string{"api.internal.example.com"}, Methods: []string{"POST"}, Paths: []string{"/v1/callbacks/*"}},
-					Auth:  Auth{Type: "apiKey", Name: "X-Runtime-Credential", Badge: "callback-token"},
+					Auth:  Auth{Type: "apiKey", Name: "X-Runtime-Credential", Credential: "callback-token"},
 				},
 			},
 		}
@@ -1013,7 +1013,7 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 				Add: []Binding{{
 					Name:  "git-static",
 					Match: Match{Hosts: []string{"git.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-					Auth:  Auth{Type: "apiKey", Name: "Private-Token", Badge: "git-token"},
+					Auth:  Auth{Type: "apiKey", Name: "Private-Token", Credential: "git-token"},
 				}},
 			},
 		}, pol)
@@ -1033,17 +1033,17 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 				{
 					Name:  "platform-exchange",
 					Match: Match{Hosts: []string{"*.internal.example.com"}},
-					Auth:  Auth{Badge: "workload-id"},
+					Auth:  Auth{Credential: "workload-id"},
 				},
 				{
 					Name:  "service-exchange",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
-					Auth:  Auth{Badge: "service-signer"},
+					Auth:  Auth{Credential: "service-signer"},
 				},
 				{
 					Name:  "service-static",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
-					Auth:  Auth{Type: "apiKey", Name: "X-Runtime-Credential", Badge: "callback-token"},
+					Auth:  Auth{Type: "apiKey", Name: "X-Runtime-Credential", Credential: "callback-token"},
 				},
 			},
 		}
@@ -1065,16 +1065,16 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 				{
 					Name:  "org-layer",
 					Match: Match{Hosts: []string{"*.internal.example.com"}},
-					Auth:  Auth{Type: "apiKey", Name: "X-Org-Token", Badge: "org-key"},
+					Auth:  Auth{Type: "apiKey", Name: "X-Org-Token", Credential: "org-key"},
 				},
 				{
 					Name:  "api-layer",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
 					Auth: Auth{
-						Type:  "bearer",
-						Badge: "api-key",
+						Type:       "bearer",
+						Credential: "api-key",
 						Substitutions: []Substitution{
-							{Badge: "query-key", Placeholder: "__q__", In: []string{"query"}},
+							{Credential: "query-key", Placeholder: "__q__", In: []string{"query"}},
 						},
 					},
 				},
@@ -1084,7 +1084,7 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 					Auth: Auth{
 						Type: "passthrough",
 						Substitutions: []Substitution{
-							{Badge: "body-key", Placeholder: "__b__", In: []string{"body"}},
+							{Credential: "body-key", Placeholder: "__b__", In: []string{"body"}},
 						},
 					},
 				},
@@ -1106,12 +1106,12 @@ func TestCredentialVaultAdditiveBindingsAllowDisjointSurfaces(t *testing.T) {
 				{
 					Name:  "wildcard",
 					Match: Match{Hosts: []string{"*.internal.example.com"}},
-					Auth:  Auth{Type: "bearer", Badge: "a"},
+					Auth:  Auth{Type: "bearer", Credential: "a"},
 				},
 				{
 					Name:  "apex",
 					Match: Match{Hosts: []string{"internal.example.com"}},
-					Auth:  Auth{Type: "bearer", Badge: "b"},
+					Auth:  Auth{Type: "bearer", Credential: "b"},
 				},
 			},
 		}
@@ -1138,32 +1138,32 @@ func TestCredentialVaultAdditiveBindingsRejectOverlappingSurfaces(t *testing.T) 
 		{
 			name: "exact same host bearer vs basic authorization collision",
 			bindings: []Binding{
-				{Name: "a", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "bearer", Badge: "tok-a"}},
-				{Name: "b", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "basic", Badge: "tok-b"}},
+				{Name: "a", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "bearer", Credential: "tok-a"}},
+				{Name: "b", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "basic", Credential: "tok-b"}},
 			},
 			want: []string{`"a"`, `"b"`, "can match the same request", `"Authorization"`},
 		},
 		{
 			name: "exact same host case-insensitive customHeaders vs apiKey collision",
 			bindings: []Binding{
-				{Name: "a", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Runtime-Token", Badge: "tok-a"}},
-				{Name: "b", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "customHeaders", Headers: []CustomHeaderEntry{{Name: "x-runtime-token", Badge: "tok-b"}}}},
+				{Name: "a", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Runtime-Token", Credential: "tok-a"}},
+				{Name: "b", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "customHeaders", Headers: []CustomHeaderEntry{{Name: "x-runtime-token", Credential: "tok-b"}}}},
 			},
 			want: []string{`"a"`, `"b"`, "can match the same request", "X-Runtime-Token"},
 		},
 		{
 			name: "wildcard and exact host same header collision",
 			bindings: []Binding{
-				{Name: "wild", Match: Match{Hosts: []string{"*.internal.example.com"}}, Auth: Auth{Type: "bearer", Badge: "tok-a"}},
-				{Name: "exact", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "bearer", Badge: "tok-b"}},
+				{Name: "wild", Match: Match{Hosts: []string{"*.internal.example.com"}}, Auth: Auth{Type: "bearer", Credential: "tok-a"}},
+				{Name: "exact", Match: Match{Hosts: []string{"api.internal.example.com"}}, Auth: Auth{Type: "bearer", Credential: "tok-b"}},
 			},
 			want: []string{`"exact"`, `"wild"`, "can match the same request", `"Authorization"`},
 		},
 		{
 			name: "overlapping wildcards same header collision",
 			bindings: []Binding{
-				{Name: "outer", Match: Match{Hosts: []string{"*.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Org", Badge: "tok-a"}},
-				{Name: "inner", Match: Match{Hosts: []string{"*.sub.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Org", Badge: "tok-b"}},
+				{Name: "outer", Match: Match{Hosts: []string{"*.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Org", Credential: "tok-a"}},
+				{Name: "inner", Match: Match{Hosts: []string{"*.sub.internal.example.com"}}, Auth: Auth{Type: "apiKey", Name: "X-Org", Credential: "tok-b"}},
 			},
 			want: []string{`"inner"`, `"outer"`, "can match the same request", `"X-Org"`},
 		},
@@ -1173,12 +1173,12 @@ func TestCredentialVaultAdditiveBindingsRejectOverlappingSurfaces(t *testing.T) 
 				{
 					Name:  "a",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
-					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Badge: "tok-a", Placeholder: "__a__", In: []string{"body"}}}},
+					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Credential: "tok-a", Placeholder: "__a__", In: []string{"body"}}}},
 				},
 				{
 					Name:  "b",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
-					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Badge: "tok-b", Placeholder: "__b__", In: []string{"body"}}}},
+					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Credential: "tok-b", Placeholder: "__b__", In: []string{"body"}}}},
 				},
 			},
 			want: []string{`"a"`, `"b"`, "can match the same request", `"body"`},
@@ -1189,12 +1189,12 @@ func TestCredentialVaultAdditiveBindingsRejectOverlappingSurfaces(t *testing.T) 
 				{
 					Name:  "wild",
 					Match: Match{Hosts: []string{"*.internal.example.com"}},
-					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Badge: "tok-a", Placeholder: "__a__", In: []string{"query"}}}},
+					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Credential: "tok-a", Placeholder: "__a__", In: []string{"query"}}}},
 				},
 				{
 					Name:  "exact",
 					Match: Match{Hosts: []string{"api.internal.example.com"}},
-					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Badge: "tok-b", Placeholder: "__b__", In: []string{"query"}}}},
+					Auth:  Auth{Type: "passthrough", Substitutions: []Substitution{{Credential: "tok-b", Placeholder: "__b__", In: []string{"query"}}}},
 				},
 			},
 			want: []string{`"exact"`, `"wild"`, "can match the same request", `"query"`},
@@ -1222,7 +1222,7 @@ func TestCreateRejectsControlCharactersInNamesAndMatchFields(t *testing.T) {
 	validBinding := Binding{
 		Name:  "api",
 		Match: Match{Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-		Auth:  Auth{Type: "bearer", Badge: "tok"},
+		Auth:  Auth{Type: "bearer", Credential: "tok"},
 	}
 
 	cases := []struct {
@@ -1273,7 +1273,7 @@ func TestCreateRejectsControlCharactersInNamesAndMatchFields(t *testing.T) {
 				Bindings: []Binding{{
 					Name:  "api",
 					Match: validBinding.Match,
-					Auth:  Auth{Type: "bearer", Badge: "tok\x1b[31m"},
+					Auth:  Auth{Type: "bearer", Credential: "tok\x1b[31m"},
 				}},
 			},
 			want: "credential name cannot contain control characters",

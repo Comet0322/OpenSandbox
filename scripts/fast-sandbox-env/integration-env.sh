@@ -246,15 +246,7 @@ OCI_STACK="${OCI_STACK:-1}"
 OCI_REGISTRY_IMAGE="${OCI_REGISTRY_IMAGE:-registry:2}"
 OCI_HTPASSWD_IMAGE="${OCI_HTPASSWD_IMAGE:-httpd:2.4-alpine}"
 OCI_REGISTRY_USER="${OCI_REGISTRY_USER:-envregistry}"
-# Per-workdir registry login: drawn once and kept, so re-applies agree with the
-# registry already deployed. OCI_REGISTRY_PASSWORD overrides it.
-OCI_REGISTRY_PASSWORD="${OCI_REGISTRY_PASSWORD:-$(
-	f="$WORK/oci-registry-login"
-	if [[ ! -s "$f" ]]; then
-		mkdir -p "$WORK" && (umask 077 && openssl rand -hex 16 | tr -d '\n' > "$f")
-	fi
-	cat "$f"
-)}"
+OCI_REGISTRY_PASSWORD="${OCI_REGISTRY_PASSWORD:-envregistry-secret}"
 OCI_REGISTRY_SECRET="registry-env"
 OCI_REGISTRY_REPO="sandbox/templates"
 OCI_REGISTRY_HOST="registry.${RESOURCE_NS}.svc.cluster.local"

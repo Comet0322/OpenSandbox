@@ -89,10 +89,10 @@ type LocalImage struct {
 
 // RegistryCredential supports standard OCI Distribution authentication forms.
 type RegistryCredential struct {
-	Username      string
-	Phrase        string
-	AccessTicket  string
-	RefreshTicket string
+	Username     string
+	Password     string
+	AccessToken  string
+	RefreshToken string
 }
 
 // ContainerResult is written to the Kubernetes termination message.

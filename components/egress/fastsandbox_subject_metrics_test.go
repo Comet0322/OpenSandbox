@@ -224,7 +224,7 @@ func runLifecycleMetricsScenario(t *testing.T, admission bool) (lifecycleScenari
 	const alpha, beta = "metrics-alpha-7f3a", "metrics-beta-91c2"
 	const runtimeID, attachmentID, betaRuntime = "metrics-runtime-5d1e", "metrics-attachment-0b6c", "metrics-runtime-8e2f"
 	forbidden := []string{alpha, beta, "s-" + alpha, "10.77.0.11", "10.77.0.12", runtimeID, attachmentID, betaRuntime,
-		"api.example.com", "sekret", h.SocketPath, h.SessionTicket, h.ControlGeneration}
+		"api.example.com", "sekret", h.SocketPath, h.SessionToken, h.ControlGeneration}
 	require.Equal(t, 200, doAction(t, s, bindBody(t, alpha, "10.77.0.11", runtimeID, attachmentID, 1, vaultAllowPolicy())).Code)
 	require.Equal(t, 200, doAction(t, s, bindBody(t, beta, "10.77.0.12", betaRuntime, attachmentID, 1, vaultAllowPolicy())).Code)
 	waitSubjectInstalled(t, h, lifecycleTarget(t, alpha, runtimeID, attachmentID), latestSubjectSnapshot(t, s, alpha))
@@ -244,7 +244,7 @@ func runLifecycleMetricsScenario(t *testing.T, admission bool) (lifecycleScenari
 	require.NoError(t, err)
 	defer o.stop(second)
 	next := (*configs)[1].SubjectRevisionIPC
-	forbidden = append(forbidden, next.SocketPath, next.SessionTicket, next.ControlGeneration)
+	forbidden = append(forbidden, next.SocketPath, next.SessionToken, next.ControlGeneration)
 	s.publishSubjectClient(o.sessions[second].client, o.sessions[second].handoff)
 	active := waitSubjectInstalled(t, next, lifecycleTarget(t, beta, betaRuntime, attachmentID), latestSubjectSnapshot(t, s, beta))
 	result.replayDecisionEpoch = active.DecisionEpoch
@@ -345,9 +345,9 @@ func TestFastSandboxSubjectMetricsReplaySource(t *testing.T) {
 	s.subjectDrain.cancel()
 	<-s.subjectDrain.done
 	require.Equal(t, 200, doAction(t, s, bindBody(t, testUID, testIP, testFenceR, testFenceA, 1, vaultAllowPolicy())).Code)
-	ticket, err := revision.NewSessionToken()
+	token, err := revision.NewSessionToken()
 	require.NoError(t, err)
-	client, err := revision.NewSubjectLifecycleClient("/nonexistent/receiver.sock", ticket, "control-metrics")
+	client, err := revision.NewSubjectLifecycleClient("/nonexistent/receiver.sock", token, "control-metrics")
 	require.NoError(t, err)
 	s.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{TLSAdmission: true})
 	type source struct {
@@ -395,7 +395,7 @@ func metricsSnapshotHarness(t *testing.T, outcome, operation string, deadline ti
 	h := (*configs)[0].SubjectRevisionIPC
 	fault, proxy := startSnapshotFault(t, h, outcome, operation)
 	proxy.TLSAdmission = true // observation gate only; the fixture receiver ignores it
-	client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionTicket, proxy.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionToken, proxy.ControlGeneration)
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	s.mu.Lock()
@@ -542,7 +542,7 @@ func TestFastSandboxSubjectMetricsLifecycleClassification(t *testing.T) {
 		defer o.stop(child)
 		h := (*configs)[0].SubjectRevisionIPC
 		fault, path := startLifecycleFaultProxy(t, h, false)
-		client, err := revision.NewSubjectLifecycleClient(path, h.SessionTicket, h.ControlGeneration)
+		client, err := revision.NewSubjectLifecycleClient(path, h.SessionToken, h.ControlGeneration)
 		require.NoError(t, err)
 		s.startSubjectDrain()
 		defer func() { s.subjectDrain.cancel(); <-s.subjectDrain.done }()
@@ -578,7 +578,7 @@ func TestFastSandboxSubjectMetricsLifecycleClassification(t *testing.T) {
 			defer o.stop(child)
 			h := (*configs)[0].SubjectRevisionIPC
 			fault, path := startLifecycleFaultProxy(t, h, true)
-			client, err := revision.NewSubjectLifecycleClient(path, h.SessionTicket, h.ControlGeneration)
+			client, err := revision.NewSubjectLifecycleClient(path, h.SessionToken, h.ControlGeneration)
 			require.NoError(t, err)
 			s.startSubjectDrain()
 			s.mu.Lock()

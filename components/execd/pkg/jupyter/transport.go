@@ -20,8 +20,8 @@ import (
 )
 
 type AuthTransport struct {
-	Ticket string
-	Base   http.RoundTripper
+	Token string
+	Base  http.RoundTripper
 
 	host   string
 	scheme string
@@ -43,7 +43,7 @@ func (t *AuthTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		t.mu.Unlock()
 	}
 	if allowAuth {
-		reqClone.Header.Set("Authorization", "Token "+t.Ticket)
+		reqClone.Header.Set("Authorization", "Token "+t.Token)
 	}
 	return t.Base.RoundTrip(reqClone)
 }

@@ -684,8 +684,8 @@ func (s *Sandbox) resolveExecd(ctx context.Context) error {
 		// leave the effective value to map iteration order.
 		if !hasHeaderFold(headers, serverProxyAuthHeader) &&
 			!hasHeaderFold(s.config.Headers, serverProxyAuthHeader) {
-			if apilock := s.config.GetAPIKey(); apilock != "" {
-				headers[serverProxyAuthHeader] = apilock
+			if apiKey := s.config.GetAPIKey(); apiKey != "" {
+				headers[serverProxyAuthHeader] = apiKey
 			}
 		}
 	}
@@ -724,8 +724,8 @@ func (s *Sandbox) resolveEgress(ctx context.Context) error {
 		// as there.
 		if !hasHeaderFold(headers, serverProxyAuthHeader) &&
 			!hasHeaderFold(s.config.Headers, serverProxyAuthHeader) {
-			if apilock := s.config.GetAPIKey(); apilock != "" {
-				headers[serverProxyAuthHeader] = apilock
+			if apiKey := s.config.GetAPIKey(); apiKey != "" {
+				headers[serverProxyAuthHeader] = apiKey
 			}
 		}
 	}

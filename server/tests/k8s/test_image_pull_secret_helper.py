@@ -22,10 +22,6 @@ from opensandbox_server.services.k8s.image_pull_secret_helper import (
     build_image_pull_secret_name,
     merge_image_pull_secrets,
 )
-import secrets
-
-# Throwaway registry login, drawn per test run so no fixed value ships in source.
-_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 class TestBuildImagePullSecretName:
@@ -61,7 +57,7 @@ class TestMergeImagePullSecrets:
 
 class TestBuildImagePullSecret:
 
-    def _auth(self, username="user", password=_REGISTRY_LOGIN) -> ImageAuth:
+    def _auth(self, username="user", password="pass") -> ImageAuth:
         return ImageAuth(username=username, password=password)
 
     def _decode_docker_config(self, secret) -> dict:
@@ -122,7 +118,7 @@ class TestBuildImagePullSecret:
         secret = build_image_pull_secret(
             sandbox_id="sid",
             image_uri="registry.example.com/ns/img:tag",
-            auth=self._auth("u", _REGISTRY_LOGIN),
+            auth=self._auth("u", "p"),
             owner_uid="uid",
             owner_api_version="sandbox.opensandbox.io/v1alpha1",
             owner_kind="BatchSandbox",
@@ -134,7 +130,7 @@ class TestBuildImagePullSecret:
         secret = build_image_pull_secret(
             sandbox_id="sid",
             image_uri="python:3.11",
-            auth=self._auth("u", _REGISTRY_LOGIN),
+            auth=self._auth("u", "p"),
             owner_uid="uid",
             owner_api_version="sandbox.opensandbox.io/v1alpha1",
             owner_kind="BatchSandbox",

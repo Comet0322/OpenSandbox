@@ -34,7 +34,7 @@ var (
 	pauseResumeNamespace = utils.PauseResumeNamespace()
 	registryServiceAddr  = utils.PauseResumeRegistryAddr()
 	registryUsername     = utils.PauseResumeRegistryUser()
-	registryPhrase       = utils.PauseResumeRegistryPass()
+	registryPassword     = utils.PauseResumeRegistryPass()
 )
 
 var _ = Describe("PauseResume", Ordered, Label("PauseResume"), func() {
@@ -130,8 +130,8 @@ var _ = Describe("PauseResume", Ordered, Label("PauseResume"), func() {
 		utils.Run(cmd)
 
 		By("cleaning up secrets")
-		for _, sealed := range []string{"registry-auth", "registry-snapshot-push-secret", "registry-pull-secret"} {
-			cmd = exec.Command("kubectl", "delete", "secret", sealed, "-n", pauseResumeNamespace, "--ignore-not-found=true")
+		for _, secret := range []string{"registry-auth", "registry-snapshot-push-secret", "registry-pull-secret"} {
+			cmd = exec.Command("kubectl", "delete", "secret", secret, "-n", pauseResumeNamespace, "--ignore-not-found=true")
 			utils.Run(cmd)
 		}
 
@@ -861,9 +861,7 @@ var _ = Describe("PauseResume", Ordered, Label("PauseResume"), func() {
 
 			By("patching registry push secret to invalid value (invalid docker config)")
 			// Create an invalid docker config JSON (base64 encoded)
-			wrongLogin := "wrong-" + sandboxName
-			invalidConfig := fmt.Sprintf(`{"auths":{"docker-registry.default.svc.cluster.local:5000":{"username":"invalid","password":%q,"auth":%q}}}`,
-				wrongLogin, base64.StdEncoding.EncodeToString([]byte("invalid:"+wrongLogin)))
+			invalidConfig := `{"auths":{"docker-registry.default.svc.cluster.local:5000":{"username":"invalid","password":"wrong","auth":"aW52YWxpZDp3cm9uZw=="}}}`
 			encoded := base64.StdEncoding.EncodeToString([]byte(invalidConfig))
 			patchData := fmt.Sprintf(`{"data":{".dockerconfigjson":"%s"}}`, encoded)
 			cmd = exec.Command("kubectl", "patch", "secret", "registry-snapshot-push-secret", "-n", pauseResumeNamespace,
@@ -1082,20 +1080,20 @@ func patchSandboxSnapshotStatusContainers(namespace, name string, containers []i
 // createHtpasswdSecret creates the htpasswd secret for registry authentication.
 // Docker Registry v2 only supports bcrypt hashes, not MD5 ($apr1$) or SHA1.
 func createHtpasswdSecret(namespace string) error {
-	registryAuthEntry := ""
+	htpasswdEntry := ""
 	pyCmd := exec.Command("python3", "-c",
 		fmt.Sprintf("import bcrypt; print('%s:' + bcrypt.hashpw(b'%s', bcrypt.gensalt(rounds=10)).decode())",
-			registryUsername, registryPhrase))
+			registryUsername, registryPassword))
 	if output, err := pyCmd.Output(); err == nil {
-		registryAuthEntry = strings.TrimSpace(string(output))
+		htpasswdEntry = strings.TrimSpace(string(output))
 	}
 
-	if registryAuthEntry == "" {
+	if htpasswdEntry == "" {
 		return fmt.Errorf("failed to generate bcrypt htpasswd: python3 bcrypt not available")
 	}
 
 	tmpFile := filepath.Join(os.TempDir(), "htpasswd")
-	if err := os.WriteFile(tmpFile, []byte(registryAuthEntry), 0644); err != nil {
+	if err := os.WriteFile(tmpFile, []byte(htpasswdEntry), 0644); err != nil {
 		return fmt.Errorf("failed to write htpasswd file: %w", err)
 	}
 	defer os.Remove(tmpFile)
@@ -1122,7 +1120,7 @@ func createDockerRegistrySecrets(namespace string) error {
 	cmd := exec.Command("kubectl", "create", "secret", "docker-registry", "registry-snapshot-push-secret",
 		"--docker-server="+server,
 		"--docker-username="+registryUsername,
-		"--docker-password="+registryPhrase,
+		"--docker-password="+registryPassword,
 		"-n", namespace)
 	if _, err := utils.Run(cmd); err != nil {
 		cmd = exec.Command("kubectl", "delete", "secret", "registry-snapshot-push-secret", "-n", namespace, "--ignore-not-found=true")
@@ -1130,7 +1128,7 @@ func createDockerRegistrySecrets(namespace string) error {
 		cmd = exec.Command("kubectl", "create", "secret", "docker-registry", "registry-snapshot-push-secret",
 			"--docker-server="+server,
 			"--docker-username="+registryUsername,
-			"--docker-password="+registryPhrase,
+			"--docker-password="+registryPassword,
 			"-n", namespace)
 		if _, err := utils.Run(cmd); err != nil {
 			return fmt.Errorf("failed to create registry-snapshot-push-secret: %w", err)
@@ -1140,7 +1138,7 @@ func createDockerRegistrySecrets(namespace string) error {
 	cmd = exec.Command("kubectl", "create", "secret", "docker-registry", "registry-pull-secret",
 		"--docker-server="+server,
 		"--docker-username="+registryUsername,
-		"--docker-password="+registryPhrase,
+		"--docker-password="+registryPassword,
 		"-n", namespace)
 	if _, err := utils.Run(cmd); err != nil {
 		cmd = exec.Command("kubectl", "delete", "secret", "registry-pull-secret", "-n", namespace, "--ignore-not-found=true")
@@ -1148,7 +1146,7 @@ func createDockerRegistrySecrets(namespace string) error {
 		cmd = exec.Command("kubectl", "create", "secret", "docker-registry", "registry-pull-secret",
 			"--docker-server="+server,
 			"--docker-username="+registryUsername,
-			"--docker-password="+registryPhrase,
+			"--docker-password="+registryPassword,
 			"-n", namespace)
 		if _, err := utils.Run(cmd); err != nil {
 			return fmt.Errorf("failed to create registry-pull-secret: %w", err)

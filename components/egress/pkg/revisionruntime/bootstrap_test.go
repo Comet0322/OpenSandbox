@@ -228,7 +228,7 @@ func TestProcessSessionReconcileBootstrapClearsLostAbortAckForRetry(t *testing.T
 
 type bootstrapReceiver struct {
 	mu                    sync.Mutex
-	ticket                string
+	token                 string
 	pending               *revision.Identity
 	active                *revision.Identity
 	data                  []byte
@@ -262,7 +262,7 @@ func serveBootstrapReceiver(t *testing.T, session *ProcessSession) *bootstrapRec
 	t.Helper()
 	config, err := session.MitmproxyConfig()
 	require.NoError(t, err)
-	receiver := &bootstrapReceiver{ticket: config.SessionTicket}
+	receiver := &bootstrapReceiver{token: config.SessionToken}
 	listener, err := net.Listen("unix", config.SocketPath)
 	require.NoError(t, err)
 	server := &http.Server{Handler: receiver}
@@ -272,7 +272,7 @@ func serveBootstrapReceiver(t *testing.T, session *ProcessSession) *bootstrapRec
 }
 
 func (r *bootstrapReceiver) ServeHTTP(w http.ResponseWriter, request *http.Request) {
-	if request.Header.Get("Authorization") != "Bearer "+r.ticket {
+	if request.Header.Get("Authorization") != "Bearer "+r.token {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}

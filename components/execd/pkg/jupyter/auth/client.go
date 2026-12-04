@@ -39,10 +39,10 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 		return c.httpClient.Do(req)
 	}
 
-	if c.auth.Ticket != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("token %s", c.auth.Ticket))
+	if c.auth.Token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("token %s", c.auth.Token))
 	} else if c.auth.Username != "" {
-		req.SetBasicAuth(c.auth.Username, c.auth.Phrase)
+		req.SetBasicAuth(c.auth.Username, c.auth.Password)
 	}
 
 	return c.httpClient.Do(req)

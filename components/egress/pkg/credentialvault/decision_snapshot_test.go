@@ -30,10 +30,10 @@ type emptyCredentialSource struct{}
 func (emptyCredentialSource) Type() string                            { return "empty" }
 func (emptyCredentialSource) Resolve(context.Context) (string, error) { return "", nil }
 
-func renderedBinding(name string, schemes, hosts []string, sealed string) ActiveBinding {
+func renderedBinding(name string, schemes, hosts []string, secret string) ActiveBinding {
 	headers := []InjectionHeader{}
-	if sealed != "" {
-		headers = append(headers, InjectionHeader{Name: "Private-Token", Value: sealed})
+	if secret != "" {
+		headers = append(headers, InjectionHeader{Name: "Private-Token", Value: secret})
 	}
 	return ActiveBinding{
 		Name: name,
@@ -139,7 +139,7 @@ func TestMarshalDecisionSnapshotAcceptsEmptyRenderedSubstitutionValue(t *testing
 	request.Bindings[0].Auth = Auth{
 		Type: "passthrough",
 		Substitutions: []Substitution{{
-			Badge: "gitlab-token", Placeholder: "__token__", In: []string{"header"},
+			Credential: "gitlab-token", Placeholder: "__token__", In: []string{"header"},
 		}},
 	}
 	_, err := store.Create(request, policy)
@@ -196,7 +196,7 @@ func TestMarshalDecisionSnapshotRequiresCanonicalRedactionOrder(t *testing.T) {
 
 func TestMarshalDecisionSnapshotAcceptsExchangeMarkers(t *testing.T) {
 	exchangeBinding := renderedBinding("exchange-binding", []string{"https"}, []string{"api.internal.example.com"}, "")
-	exchangeBinding.Exchange = &ExchangeRef{Badge: "spi-signer"}
+	exchangeBinding.Exchange = &ExchangeRef{Credential: "spi-signer"}
 	snapshot := ActiveSnapshot{Revision: 3, Bindings: []ActiveBinding{exchangeBinding}}
 	payload, err := MarshalDecisionSnapshot(snapshot, 5)
 	require.NoError(t, err)
@@ -232,13 +232,13 @@ func TestMarshalDecisionSnapshotAcceptsExchangeMarkers(t *testing.T) {
 
 func TestMarshalDecisionSnapshotRejectsNonCanonicalExchangeMarkers(t *testing.T) {
 	valid := renderedBinding("exchange-binding", []string{"https"}, []string{"api.internal.example.com"}, "")
-	valid.Exchange = &ExchangeRef{Badge: "spi-signer"}
+	valid.Exchange = &ExchangeRef{Credential: "spi-signer"}
 	tests := []struct {
 		name   string
 		mutate func(*ActiveBinding)
 	}{
-		{"blank credential", func(b *ActiveBinding) { b.Exchange.Badge = "" }},
-		{"padded credential", func(b *ActiveBinding) { b.Exchange.Badge = " spi-signer " }},
+		{"blank credential", func(b *ActiveBinding) { b.Exchange.Credential = "" }},
+		{"padded credential", func(b *ActiveBinding) { b.Exchange.Credential = " spi-signer " }},
 		{"rendered header", func(b *ActiveBinding) { b.Headers = []InjectionHeader{{Name: "Authorization", Value: "never-log-me"}} }},
 		{"rendered substitution", func(b *ActiveBinding) {
 			b.Substitutions = &[]InjectionSubstitution{{Placeholder: "__t__", Value: "never-log-me", In: []string{"header"}}}

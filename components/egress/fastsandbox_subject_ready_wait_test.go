@@ -107,15 +107,15 @@ func TestFastSandboxReadyWaitDoesNotBlockOtherActions(t *testing.T) {
 	out := startReadyHook(t, s, testUID, testFenceR, testFenceA)
 	bind := bindBody(t, "other", "10.0.0.9", "r2", "a2", 1, vaultAllowPolicy())
 	runtimeReady := hookBody(t, "other", "r2", "a2", constants.HookRuntimeReady)
-	badge := vaultCredential()
+	credential := vaultCredential()
 	done := make(chan struct{})
 	go func() {
 		// assert, not require: FailNow must not run off the test goroutine.
 		defer close(done)
 		assert.Equal(t, 200, doAction(t, s, bind).Code)
 		assert.Equal(t, 200, doAction(t, s, runtimeReady).Code)
-		assert.Equal(t, 201, doVault(t, s, "POST", "other", badge, "").Code)
-		assert.Equal(t, 201, doVault(t, s, "POST", testUID, badge, "").Code)
+		assert.Equal(t, 201, doVault(t, s, "POST", "other", credential, "").Code)
+		assert.Equal(t, 201, doVault(t, s, "POST", testUID, credential, "").Code)
 	}()
 	select {
 	case <-done:

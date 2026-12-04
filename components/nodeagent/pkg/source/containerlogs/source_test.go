@@ -275,7 +275,7 @@ func TestAcknowledgeRecordsDropForEveryPendingSpan(t *testing.T) {
 	second.EndOffset = 10
 	runtime := &streamRuntime{
 		files:     map[string]*fileRuntime{file.path: file},
-		pending:   []*pendingSpan{{span: first, file: file, ticketID: "record"}, {span: second, file: file, ticketID: "record"}},
+		pending:   []*pendingSpan{{span: first, file: file, tokenID: "record"}, {span: second, file: file, tokenID: "record"}},
 		revision:  1,
 		persisted: state.SourceStream{StreamRef: "stream", Resource: testFrozenResourceState(), Revision: 1},
 	}
@@ -367,18 +367,18 @@ func TestAcknowledgeCommitsSameStreamBatchAtomically(t *testing.T) {
 	newSpan := sourceSpan{FileID: newFile.fileID, Path: path, StartOffset: 0, EndOffset: 5, Device: 1, Inode: 2, PrefixHash: "new", HashBytes: 3, fingerprint: newFingerprint}
 	runtime := &streamRuntime{
 		files:     map[string]*fileRuntime{path: newFile},
-		pending:   []*pendingSpan{{span: oldSpan, file: oldFile, ticketID: "old-record"}, {span: newSpan, file: newFile, ticketID: "new-record"}},
+		pending:   []*pendingSpan{{span: oldSpan, file: oldFile, tokenID: "old-record"}, {span: newSpan, file: newFile, tokenID: "new-record"}},
 		revision:  1,
 		persisted: state.SourceStream{StreamRef: "stream", Resource: testFrozenResourceState(), Revision: 1},
 	}
 	checkpoints := &countingCheckpointStore{checkpointStore: newTestCheckpointStore(t, db), failCommitCall: 2}
 	source := &containerLogSource{state: checkpoints, streams: map[string]*streamRuntime{"stream": runtime}}
-	resultFor := func(ticketID string, span sourceSpan) api.AckResult {
+	resultFor := func(tokenID string, span sourceSpan) api.AckResult {
 		value, marshalErr := json.Marshal(tokenValue{Spans: []sourceSpan{span}, Revision: 1})
 		if marshalErr != nil {
 			t.Fatal(marshalErr)
 		}
-		return api.AckResult{Token: api.AckToken{ID: ticketID, Source: sourceName, StreamRef: api.StreamRef{ID: "stream"}, Value: value}, Disposition: api.AckDelivered, Guarantee: api.GuaranteeDurable}
+		return api.AckResult{Token: api.AckToken{ID: tokenID, Source: sourceName, StreamRef: api.StreamRef{ID: "stream"}, Value: value}, Disposition: api.AckDelivered, Guarantee: api.GuaranteeDurable}
 	}
 	if err := source.Acknowledge(context.Background(), []api.AckResult{resultFor("old-record", oldSpan), resultFor("new-record", newSpan)}); err != nil {
 		t.Fatal(err)
@@ -411,7 +411,7 @@ func TestAcknowledgeFailsClosedOnSupersededCheckpoint(t *testing.T) {
 	span := sourceSpan{FileID: stale.fileID, Path: stale.path, StartOffset: 5, EndOffset: 10, Device: fingerprint.Device, Inode: fingerprint.Inode, PrefixHash: fingerprint.PrefixHash, HashBytes: fingerprint.HashBytes, fingerprint: fingerprint}
 	runtime := &streamRuntime{
 		files:     map[string]*fileRuntime{stale.path: stale},
-		pending:   []*pendingSpan{{span: span, file: stale, ticketID: "record"}},
+		pending:   []*pendingSpan{{span: span, file: stale, tokenID: "record"}},
 		revision:  1,
 		persisted: state.SourceStream{StreamRef: "stream", Resource: testFrozenResourceState(), Revision: 1},
 	}

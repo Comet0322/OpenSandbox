@@ -37,8 +37,8 @@ func TestRealOSSSmoke(t *testing.T) {
 	bucket := os.Getenv("NODEAGENT_TEST_OSS_BUCKET")
 	basePrefix := os.Getenv("NODEAGENT_TEST_OSS_PREFIX")
 	accessKeyID := os.Getenv("OSS_ACCESS_KEY_ID")
-	accessKeySealed := os.Getenv("OSS_ACCESS_KEY_SECRET")
-	if endpoint == "" || bucket == "" || basePrefix == "" || accessKeyID == "" || accessKeySealed == "" {
+	accessKeySecret := os.Getenv("OSS_ACCESS_KEY_SECRET")
+	if endpoint == "" || bucket == "" || basePrefix == "" || accessKeyID == "" || accessKeySecret == "" {
 		t.Skip("real OSS test credentials and disposable prefix are not configured")
 	}
 	prefix := path.Join(basePrefix, "run-"+strconv.FormatInt(time.Now().UnixNano(), 10))
@@ -51,7 +51,7 @@ func TestRealOSSSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	sink, err := newOSSSink(ossConfig{Endpoint: endpoint, Bucket: bucket, Prefix: prefix, ClusterID: "integration", AccessKeyID: accessKeyID, AccessKeySealed: accessKeySealed, SessionTicket: os.Getenv("OSS_SESSION_TOKEN"), WriterID: db.WriterID(), TargetID: targetID, MaxObjectBytes: 1 << 20, Timeout: 30 * time.Second}, db)
+	sink, err := newOSSSink(ossConfig{Endpoint: endpoint, Bucket: bucket, Prefix: prefix, ClusterID: "integration", AccessKeyID: accessKeyID, AccessKeySecret: accessKeySecret, SessionToken: os.Getenv("OSS_SESSION_TOKEN"), WriterID: db.WriterID(), TargetID: targetID, MaxObjectBytes: 1 << 20, Timeout: 30 * time.Second}, db)
 	if err != nil {
 		t.Fatal(err)
 	}

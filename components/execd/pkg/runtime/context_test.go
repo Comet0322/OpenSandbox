@@ -202,10 +202,10 @@ func writeJupyterServerFile(t *testing.T, rootDir, dirName, fileName string, inf
 }
 
 func TestCreateAndDeleteContext_DiscoversStandaloneJupyterRuntimeToken(t *testing.T) {
-	const discoveredTicket = "standalone-random-token-64hex"
+	const discoveredToken = "standalone-random-token-64hex"
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, "Token "+discoveredTicket, r.Header.Get("Authorization"))
+		require.Equal(t, "Token "+discoveredToken, r.Header.Get("Authorization"))
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/api/kernelspecs"):
@@ -227,8 +227,8 @@ func TestCreateAndDeleteContext_DiscoversStandaloneJupyterRuntimeToken(t *testin
 	port := jupyterPortFromBaseURL(server.URL)
 	require.Greater(t, port, 0)
 	writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.abc123", "jpserver-1.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: discoveredTicket,
+		Port:  port,
+		Token: discoveredToken,
 	})
 
 	c := NewController(server.URL, "")
@@ -245,18 +245,18 @@ func TestCreateAndDeleteContext_DiscoversStandaloneJupyterRuntimeToken(t *testin
 
 func TestJupyterTokenDiscovery_FiltersAndPrecedence(t *testing.T) {
 	const (
-		port       = 44771
-		baseURL    = "http://127.0.0.1:44771"
-		oldTicket  = "older-valid-token"
-		newTicket  = "newer-valid-token"
-		initTicket = "explicit-bootstrap-token"
+		port      = 44771
+		baseURL   = "http://127.0.0.1:44771"
+		oldToken  = "older-valid-token"
+		newToken  = "newer-valid-token"
+		initToken = "explicit-bootstrap-token"
 	)
 
 	runtimeRoot := t.TempDir()
 
 	writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.wrongport", "jpserver-1.json", jupyterRuntimeServerInfo{
-		Port:   44772,
-		Ticket: "wrong-port-token",
+		Port:  44772,
+		Token: "wrong-port-token",
 	})
 
 	c := NewController(baseURL, "")
@@ -264,24 +264,24 @@ func TestJupyterTokenDiscovery_FiltersAndPrecedence(t *testing.T) {
 	require.Empty(t, c.jupyterToken())
 
 	oldFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.old", "jpserver-2.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: oldTicket,
+		Port:  port,
+		Token: oldToken,
 	})
 	oldTime := time.Now().Add(-10 * time.Second)
 	require.NoError(t, os.Chtimes(oldFile, oldTime, oldTime))
 
 	newFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.new", "jpserver-3.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: newTicket,
+		Port:  port,
+		Token: newToken,
 	})
 	newTime := time.Now().Add(-2 * time.Second)
 	require.NoError(t, os.Chtimes(newFile, newTime, newTime))
 
-	require.Equal(t, newTicket, c.jupyterToken())
-	require.Equal(t, []string{newTicket, oldTicket}, c.jupyterTokens())
+	require.Equal(t, newToken, c.jupyterToken())
+	require.Equal(t, []string{newToken, oldToken}, c.jupyterTokens())
 
 	targetFile := filepath.Join(runtimeRoot, "external-target.json")
-	targetData, err := json.Marshal(jupyterRuntimeServerInfo{Port: port, Ticket: "symlink-token"})
+	targetData, err := json.Marshal(jupyterRuntimeServerInfo{Port: port, Token: "symlink-token"})
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(targetFile, targetData, 0o600))
 	symlinkDir := filepath.Join(runtimeRoot, "opensandbox-jupyter.symlink")
@@ -289,12 +289,12 @@ func TestJupyterTokenDiscovery_FiltersAndPrecedence(t *testing.T) {
 	require.NoError(t, os.Symlink(targetFile, filepath.Join(symlinkDir, "jpserver-4.json")))
 
 	worldDirFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.worlddir", "jpserver-5.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: "world-dir-token",
+		Port:  port,
+		Token: "world-dir-token",
 	})
 	require.NoError(t, os.Chmod(filepath.Dir(worldDirFile), 0o755))
 
-	require.Equal(t, []string{newTicket, oldTicket}, c.jupyterTokens())
+	require.Equal(t, []string{newToken, oldToken}, c.jupyterTokens())
 
 	otherUID := os.Geteuid() + 1
 	c.jupyterRuntimeUID = &otherUID
@@ -303,9 +303,9 @@ func TestJupyterTokenDiscovery_FiltersAndPrecedence(t *testing.T) {
 	}
 	c.jupyterRuntimeUID = nil
 
-	configured := NewController(baseURL, initTicket)
+	configured := NewController(baseURL, initToken)
 	configured.jupyterRuntimeRoot = runtimeRoot
-	require.Equal(t, initTicket, configured.jupyterToken())
+	require.Equal(t, initToken, configured.jupyterToken())
 }
 
 func mustStat(t *testing.T, path string) os.FileInfo {
@@ -338,12 +338,12 @@ func TestCreateContextAndRunJupyter_FastFailWhenTokenMissing(t *testing.T) {
 
 func TestCreateContext_SkipsNewerUnauthenticatedDecoyRuntimeFile(t *testing.T) {
 	const (
-		validTicket = "valid-jupyter-runtime-token"
-		decoyTicket = "newer-decoy-runtime-token"
+		validToken = "valid-jupyter-runtime-token"
+		decoyToken = "newer-decoy-runtime-token"
 	)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Token "+validTicket {
+		if r.Header.Get("Authorization") != "Token "+validToken {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
@@ -366,15 +366,15 @@ func TestCreateContext_SkipsNewerUnauthenticatedDecoyRuntimeFile(t *testing.T) {
 	port := jupyterPortFromBaseURL(server.URL)
 
 	realFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.real", "jpserver-1.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: validTicket,
+		Port:  port,
+		Token: validToken,
 	})
 	oldTime := time.Now().Add(-10 * time.Second)
 	require.NoError(t, os.Chtimes(realFile, oldTime, oldTime))
 
 	decoyFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.decoy", "jpserver-2.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: decoyTicket,
+		Port:  port,
+		Token: decoyToken,
 	})
 	newTime := time.Now().Add(-1 * time.Second)
 	require.NoError(t, os.Chtimes(decoyFile, newTime, newTime))
@@ -392,13 +392,13 @@ func TestCreateContext_SkipsNewerUnauthenticatedDecoyRuntimeFile(t *testing.T) {
 
 func TestCreateContext_FastFailsForLanguageWithoutKernel(t *testing.T) {
 	const (
-		validTicket = "valid-jupyter-runtime-token"
-		staleTicket = "older-stale-runtime-token"
+		validToken = "valid-jupyter-runtime-token"
+		staleToken = "older-stale-runtime-token"
 	)
 
 	var specRequests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Token "+validTicket {
+		if r.Header.Get("Authorization") != "Token "+validToken {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
@@ -415,14 +415,14 @@ func TestCreateContext_FastFailsForLanguageWithoutKernel(t *testing.T) {
 	runtimeRoot := t.TempDir()
 	port := jupyterPortFromBaseURL(server.URL)
 	validFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.valid", "jpserver-1.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: validTicket,
+		Port:  port,
+		Token: validToken,
 	})
 	newTime := time.Now().Add(-1 * time.Second)
 	require.NoError(t, os.Chtimes(validFile, newTime, newTime))
 	staleFile := writeJupyterServerFile(t, runtimeRoot, "opensandbox-jupyter.stale", "jpserver-2.json", jupyterRuntimeServerInfo{
-		Port:   port,
-		Ticket: staleTicket,
+		Port:  port,
+		Token: staleToken,
 	})
 	oldTime := time.Now().Add(-10 * time.Second)
 	require.NoError(t, os.Chtimes(staleFile, oldTime, oldTime))

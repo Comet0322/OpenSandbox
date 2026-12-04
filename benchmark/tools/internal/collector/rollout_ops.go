@@ -147,12 +147,12 @@ func (c *ClusterOps) TriggerFastletPoolRollout(ctx context.Context, opts Rollout
 		}
 	}
 
-	ticket := fmt.Sprintf("bench-%d", time.Now().UTC().UnixNano())
+	token := fmt.Sprintf("bench-%d", time.Now().UTC().UnixNano())
 	origTemplate, hasOrigTemplate, _ := unstructured.NestedMap(poolObj.Object, "spec", "fastletTemplate")
 	if hasOrigTemplate && origTemplate != nil {
 		origTemplate = runtime.DeepCopyJSON(origTemplate)
 	}
-	if err := c.stampSandboxPoolTemplate(ctx, gvr, ns, poolObj, ticket); err != nil {
+	if err := c.stampSandboxPoolTemplate(ctx, gvr, ns, poolObj, token); err != nil {
 		res.DurationSeconds = time.Since(start).Seconds()
 		return res, fmt.Errorf("stamp SandboxPool %s/%s for rollout: %w", ns, poolName, err)
 	}
@@ -494,13 +494,13 @@ func (c *ClusterOps) TriggerRuntimeDaemonSetRollout(ctx context.Context, opts Ro
 		}
 	}
 
-	ticket := fmt.Sprintf("bench-%d", time.Now().UTC().UnixNano())
+	token := fmt.Sprintf("bench-%d", time.Now().UTC().UnixNano())
 	patchObj := map[string]any{
 		"spec": map[string]any{
 			"template": map[string]any{
 				"metadata": map[string]any{
 					"annotations": map[string]any{
-						rolloutTriggerAnnotationKey: ticket,
+						rolloutTriggerAnnotationKey: token,
 					},
 				},
 			},
@@ -643,7 +643,7 @@ func podBelongsToPool(pod *corev1.Pod, poolName string) bool {
 	return strings.HasPrefix(pod.Name, poolName+"-")
 }
 
-func (c *ClusterOps) stampSandboxPoolTemplate(ctx context.Context, gvr schema.GroupVersionResource, ns string, poolObj *unstructured.Unstructured, ticket string) error {
+func (c *ClusterOps) stampSandboxPoolTemplate(ctx context.Context, gvr schema.GroupVersionResource, ns string, poolObj *unstructured.Unstructured, token string) error {
 	updated := poolObj.DeepCopy()
 
 	// Stamp fastletTemplate.metadata.annotations.
@@ -651,7 +651,7 @@ func (c *ClusterOps) stampSandboxPoolTemplate(ctx context.Context, gvr schema.Gr
 	if annots == nil {
 		annots = make(map[string]string)
 	}
-	annots[rolloutTriggerAnnotationKey] = ticket
+	annots[rolloutTriggerAnnotationKey] = token
 	if err := unstructured.SetNestedStringMap(updated.Object, annots, "spec", "fastletTemplate", "metadata", "annotations"); err != nil {
 		return err
 	}
@@ -664,7 +664,7 @@ func (c *ClusterOps) stampSandboxPoolTemplate(ctx context.Context, gvr schema.Gr
 			replaced := false
 			for i, item := range envSlice {
 				if m, ok := item.(map[string]any); ok && m["name"] == rolloutTriggerEnvName {
-					m["value"] = ticket
+					m["value"] = token
 					envSlice[i] = m
 					replaced = true
 					break
@@ -673,7 +673,7 @@ func (c *ClusterOps) stampSandboxPoolTemplate(ctx context.Context, gvr schema.Gr
 			if !replaced {
 				envSlice = append(envSlice, map[string]any{
 					"name":  rolloutTriggerEnvName,
-					"value": ticket,
+					"value": token,
 				})
 			}
 			first["env"] = envSlice

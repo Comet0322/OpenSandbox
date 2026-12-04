@@ -15,11 +15,8 @@
 package utils
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"os"
 	"strings"
-	"sync"
 )
 
 const (
@@ -109,18 +106,8 @@ func PauseResumeRegistryPass() string {
 	if v := os.Getenv("PAUSE_RESUME_REGISTRY_PASS"); v != "" {
 		return v
 	}
-	return pauseResumeGeneratedPass()
+	return "testpass"
 }
-
-// pauseResumeGeneratedPass draws one throwaway registry password per process,
-// so the suite and the registry it deploys agree without a fixed value in source.
-var pauseResumeGeneratedPass = sync.OnceValue(func() string {
-	b := make([]byte, 12)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(b)
-})
 
 // PodSecurityEnforce returns the value applied to the
 // `pod-security.kubernetes.io/enforce` namespace label. Empty string means

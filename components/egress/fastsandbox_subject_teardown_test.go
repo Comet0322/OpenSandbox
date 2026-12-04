@@ -138,7 +138,7 @@ func startTeardownPeer(t *testing.T, s *fastSandboxPolicyServer, remaining uint6
 	path := filepath.Join(o.cfg.parent, "teardown.sock")
 	listener, err := net.Listen("unix", path)
 	require.NoError(t, err)
-	ticket, err := revision.NewSessionToken()
+	token, err := revision.NewSessionToken()
 	require.NoError(t, err)
 	p := &teardownPeer{}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -186,11 +186,11 @@ func startTeardownPeer(t *testing.T, s *fastSandboxPolicyServer, remaining uint6
 	})}
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(func() { _ = server.Close() })
-	client, err := revision.NewSubjectLifecycleClient(path, ticket, "control-test")
+	client, err := revision.NewSubjectLifecycleClient(path, token, "control-test")
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	t.Cleanup(func() { s.subjectDrain.cancel(); <-s.subjectDrain.done })
-	s.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{SocketPath: path, SessionTicket: ticket, ControlGeneration: "control-test", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize})
+	s.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{SocketPath: path, SessionToken: token, ControlGeneration: "control-test", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize})
 	return p
 }
 
@@ -253,5 +253,5 @@ func TestFastSandboxSubjectTeardownReceiptClassification(t *testing.T) {
 	// R9 metric results keep their closed meaning: a sequenced receipt is a
 	// confirmed rejection whether or not teardown was confirmed.
 	unload := fastSandboxSubjectIntent{unload: true}
-	require.Equal(t, telemetry.BadgeTransitionRejected, subjectLifecycleResult(unload, unconfirmed, revision.ErrTransportRejected, func() bool { return false }))
+	require.Equal(t, telemetry.CredentialTransitionRejected, subjectLifecycleResult(unload, unconfirmed, revision.ErrTransportRejected, func() bool { return false }))
 }

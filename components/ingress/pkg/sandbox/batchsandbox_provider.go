@@ -134,9 +134,9 @@ func (p *BatchSandboxProvider) getEndpoint(sandboxId string) (*EndpointInfo, err
 	if err != nil {
 		return nil, err
 	}
-	accessTicket := ""
+	accessToken := ""
 	if batchSandbox.Annotations != nil {
-		accessTicket = strings.TrimSpace(batchSandbox.Annotations[AnnotationAccessTicket])
+		accessToken = strings.TrimSpace(batchSandbox.Annotations[AnnotationAccessToken])
 	}
 
 	if batchSandbox.Status.Ready < 1 {
@@ -150,8 +150,8 @@ func (p *BatchSandboxProvider) getEndpoint(sandboxId string) (*EndpointInfo, err
 	}
 
 	return &EndpointInfo{
-		Endpoint:           endpoints[0],
-		SecureAccessTicket: accessTicket,
+		Endpoint:          endpoints[0],
+		SecureAccessToken: accessToken,
 	}, nil
 }
 

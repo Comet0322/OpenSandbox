@@ -47,11 +47,11 @@ type dockerConfig struct {
 }
 
 type dockerAuthEntry struct {
-	Auth           string `json:"auth"`
-	Username       string `json:"username"`
-	Phrase         string `json:"password"`
-	IdentityTicket string `json:"identitytoken"`
-	RegistryTicket string `json:"registrytoken"`
+	Auth          string `json:"auth"`
+	Username      string `json:"username"`
+	Password      string `json:"password"`
+	IdentityToken string `json:"identitytoken"`
+	RegistryToken string `json:"registrytoken"`
 }
 
 func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHost string) (RegistryCredential, error) {
@@ -75,12 +75,12 @@ func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHo
 			continue
 		}
 		credential := RegistryCredential{
-			Username:      entry.Username,
-			Phrase:        entry.Phrase,
-			AccessTicket:  entry.RegistryTicket,
-			RefreshTicket: entry.IdentityTicket,
+			Username:     entry.Username,
+			Password:     entry.Password,
+			AccessToken:  entry.RegistryToken,
+			RefreshToken: entry.IdentityToken,
 		}
-		if entry.Auth != "" && credential.Username == "" && credential.Phrase == "" {
+		if entry.Auth != "" && credential.Username == "" && credential.Password == "" {
 			decoded, err := base64.StdEncoding.DecodeString(entry.Auth)
 			if err != nil {
 				p.warn("decode registry auth for %s: %v", registryHost, err)
@@ -91,7 +91,7 @@ func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHo
 				p.warn("invalid registry auth for %s", registryHost)
 				return RegistryCredential{}, nil
 			}
-			credential.Username, credential.Phrase = parts[0], parts[1]
+			credential.Username, credential.Password = parts[0], parts[1]
 		}
 		return credential, nil
 	}
@@ -182,20 +182,20 @@ func newDockerResolver(host string, credential RegistryCredential, scheme string
 		return nil
 	}
 	headers := http.Header{}
-	if credential.AccessTicket != "" {
-		headers.Set("Authorization", "Bearer "+credential.AccessTicket)
+	if credential.AccessToken != "" {
+		headers.Set("Authorization", "Bearer "+credential.AccessToken)
 	}
 	credentials := func(requestedHost string) (string, string, error) {
 		if normalizeRegistryHost(requestedHost) != normalizeRegistryHost(host) {
 			return "", "", nil
 		}
-		if credential.AccessTicket != "" {
+		if credential.AccessToken != "" {
 			return "", "", nil
 		}
-		if credential.RefreshTicket != "" {
-			return "", credential.RefreshTicket, nil
+		if credential.RefreshToken != "" {
+			return "", credential.RefreshToken, nil
 		}
-		return credential.Username, credential.Phrase, nil
+		return credential.Username, credential.Password, nil
 	}
 	authorizer := docker.NewDockerAuthorizer(
 		docker.WithAuthClient(client),

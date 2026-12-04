@@ -50,7 +50,7 @@ type RuntimeInitRequest struct {
 	// tokens against this hash. Subsequent authenticated /internal/init calls
 	// may rotate this hash; omitting it preserves the active hash only when
 	// sandboxId is unchanged (never across a sandbox rebind).
-	AccessTicketHash string `json:"accessTokenHash,omitempty"`
+	AccessTokenHash string `json:"accessTokenHash,omitempty"`
 
 	// Envs are the sandbox-level user envs, applied with replace semantics:
 	// keys omitted from a later /internal/init are removed.

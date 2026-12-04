@@ -44,7 +44,7 @@ const (
 func InitFlags() {
 	ServerPort = 44772
 	ServerLogLevel = 6
-	ServerAccessTicket = ""
+	ServerAccessToken = ""
 	ApiGracefulShutdownTimeout = 200 * time.Millisecond
 	JupyterIdlePollInterval = 100 * time.Millisecond
 	JupyterReplyFinalizeTimeout = 2 * time.Second
@@ -58,15 +58,15 @@ func InitFlags() {
 
 	loadJupyterConnectionEnv()
 
-	if accessTicketFromEnv := os.Getenv(accessTicketEnv); accessTicketFromEnv != "" {
-		ServerAccessTicket = accessTicketFromEnv
+	if accessTokenFromEnv := os.Getenv(accessTicketEnv); accessTokenFromEnv != "" {
+		ServerAccessToken = accessTokenFromEnv
 	}
 
 	flag.StringVar(&JupyterServerHost, "jupyter-host", JupyterServerHost, "Jupyter server host address (e.g., http://localhost, http://192.168.1.100)")
-	flag.StringVar(&JupyterServerTicket, "jupyter-token", JupyterServerTicket, "Jupyter server authentication token")
+	flag.StringVar(&JupyterServerToken, "jupyter-token", JupyterServerToken, "Jupyter server authentication token")
 	flag.IntVar(&ServerPort, "port", ServerPort, "Server listening port (default: 44772)")
 	flag.IntVar(&ServerLogLevel, "log-level", ServerLogLevel, "Server log level (0=LevelEmergency, 1=LevelAlert, 2=LevelCritical, 3=LevelError, 4=LevelWarning, 5=LevelNotice, 6=LevelInformational, 7=LevelDebug, default: 6)")
-	flag.StringVar(&ServerAccessTicket, "access-token", ServerAccessTicket, "Server access token verifier (sha256:<kid>:<nonce>:<hex>) or deprecated plaintext token")
+	flag.StringVar(&ServerAccessToken, "access-token", ServerAccessToken, "Server access token verifier (sha256:<kid>:<nonce>:<hex>) or deprecated plaintext token")
 
 	if graceShutdownTimeout := os.Getenv(gracefulShutdownTimeoutEnv); graceShutdownTimeout != "" {
 		duration, err := time.ParseDuration(graceShutdownTimeout)
@@ -158,7 +158,7 @@ func InitFlags() {
 	warnDeprecatedPlaintextAccessToken()
 
 	log.Info("jupyter: server host=%s", JupyterServerHost)
-	log.Info("jupyter: server token=%s", log.MaskToken(JupyterServerTicket))
+	log.Info("jupyter: server token=%s", log.MaskToken(JupyterServerToken))
 }
 
 func loadJupyterConnectionEnv() {
@@ -169,8 +169,8 @@ func loadJupyterConnectionEnv() {
 		JupyterServerHost = jupyterFromEnv
 	}
 
-	if jupyterTicketFromEnv := os.Getenv(jupyterTicketEnv); jupyterTicketFromEnv != "" {
-		JupyterServerTicket = jupyterTicketFromEnv
+	if jupyterTokenFromEnv := os.Getenv(jupyterTicketEnv); jupyterTokenFromEnv != "" {
+		JupyterServerToken = jupyterTokenFromEnv
 	}
 }
 
@@ -187,7 +187,7 @@ func boolFromEnv(name string) (bool, bool) {
 }
 
 func warnDeprecatedPlaintextAccessToken() {
-	if ServerAccessTicket != "" && !strings.HasPrefix(strings.TrimSpace(ServerAccessTicket), binding.AccessTicketHashPrefix) {
+	if ServerAccessToken != "" && !strings.HasPrefix(strings.TrimSpace(ServerAccessToken), binding.AccessTokenHashPrefix) {
 		log.Warn("execd: plaintext EXECD_ACCESS_TOKEN / --access-token is deprecated; use sha256:<kid>:<nonce>:<verifier> or /internal/init accessTokenHash")
 	}
 }

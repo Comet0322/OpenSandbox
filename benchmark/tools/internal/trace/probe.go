@@ -36,7 +36,7 @@ type ProbeOptions struct {
 	ServerService   string
 	IngressService  string
 	TemplateID      string
-	Apilock         string
+	APIKey          string
 	Full            bool
 }
 
@@ -66,7 +66,7 @@ type ProbeRunner struct {
 	httpClient     *http.Client
 	serverBaseURL  string
 	ingressBaseURL string
-	apilock        string
+	apiKey         string
 }
 
 // NewProxyProbeRunner creates a ProbeRunner targeting opensandbox-server and opensandbox-ingress-gateway
@@ -96,7 +96,7 @@ func NewProxyProbeRunner(restCfg *rest.Config, opts ProbeOptions) (*ProbeRunner,
 		httpClient:     httpClient,
 		serverBaseURL:  fmt.Sprintf("%s/api/v1/namespaces/%s/services/http:%s:80/proxy", host, url.PathEscape(ns), url.PathEscape(serverSvc)),
 		ingressBaseURL: fmt.Sprintf("%s/api/v1/namespaces/%s/services/http:%s:80/proxy", host, url.PathEscape(ns), url.PathEscape(ingressSvc)),
-		apilock:        strings.TrimSpace(opts.Apilock),
+		apiKey:         strings.TrimSpace(opts.APIKey),
 	}, nil
 }
 
@@ -435,8 +435,8 @@ func (r *ProbeRunner) doRaw(ctx context.Context, baseURL, method, apiPath string
 	}
 	// Always send the server API key on opensandbox-server requests (including unsampled
 	// template lookup and status polling); unsampled calls simply omit traceparent.
-	if r.apilock != "" && baseURL == r.serverBaseURL {
-		req.Header.Set("OPEN-SANDBOX-API-KEY", r.apilock)
+	if r.apiKey != "" && baseURL == r.serverBaseURL {
+		req.Header.Set("OPEN-SANDBOX-API-KEY", r.apiKey)
 	}
 	for k, v := range headers {
 		req.Header.Set(k, v)

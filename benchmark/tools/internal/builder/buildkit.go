@@ -57,8 +57,8 @@ type Options struct {
 	Components              []string
 	OpenSandboxDir          string
 	FastSandboxDir          string
-	RegistrySealedName      string
-	RegistrySealedNamespace string
+	RegistrySecretName      string
+	RegistrySecretNamespace string
 	BuildKitImage           string
 	CacheHostPath           string
 	CacheMemory             bool
@@ -213,8 +213,8 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 		b.logger().Info("enabled plain-HTTP BuildKit registry mode for in-cluster/local registry", "registry", opts.Registry)
 	}
 	secretOptional := opts.NoPush || (strings.TrimSpace(opts.Registry) != "" && opts.PlainHTTP)
-	if strings.TrimSpace(opts.RegistrySealedName) == "" && !secretOptional {
-		opts.RegistrySealedName = DefaultRegistryAuthName
+	if strings.TrimSpace(opts.RegistrySecretName) == "" && !secretOptional {
+		opts.RegistrySecretName = DefaultRegistryAuthName
 	}
 
 	plan, err := ResolveComponents(opts.Components, opts.OCIToolsImageOverride)
@@ -271,18 +271,18 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 	// registry secret is permitted and BuildKit runs without mounted Docker auth.
 	var (
 		secretData        []byte
-		sealedSrcNS       string
-		mountedSealedName string
-		cleanupSealedName string
+		secretSrcNS       string
+		mountedSecretName string
+		cleanupSecretName string
 		usedRegistrySec   string
 	)
-	if strings.TrimSpace(opts.RegistrySealedName) != "" {
+	if strings.TrimSpace(opts.RegistrySecretName) != "" {
 		var secErr error
-		secretData, sealedSrcNS, secErr = b.findRegistrySecret(ctx, opts.RegistrySealedName, opts.RegistrySealedNamespace, opts.Namespace)
+		secretData, secretSrcNS, secErr = b.findRegistrySecret(ctx, opts.RegistrySecretName, opts.RegistrySecretNamespace, opts.Namespace)
 		if secErr != nil {
 			if secretOptional && errors.Is(secErr, errRegistrySecretNotFound) {
 				b.logger().Info("registry secret not found; continuing without registry authentication",
-					"secret", opts.RegistrySealedName, "no_push", opts.NoPush, "plain_http", opts.PlainHTTP, "registry", opts.Registry)
+					"secret", opts.RegistrySecretName, "no_push", opts.NoPush, "plain_http", opts.PlainHTTP, "registry", opts.Registry)
 			} else {
 				return nil, secErr
 			}
@@ -293,15 +293,15 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 			hosts := extractDockerConfigHosts(secretData)
 			if len(hosts) == 0 {
 				if !opts.NoPush {
-					return nil, fmt.Errorf("--registry is required (no registry hosts found in secret %s/%s)", sealedSrcNS, opts.RegistrySealedName)
+					return nil, fmt.Errorf("--registry is required (no registry hosts found in secret %s/%s)", secretSrcNS, opts.RegistrySecretName)
 				}
 			} else if len(hosts) > 1 {
 				if !opts.NoPush {
-					return nil, fmt.Errorf("--registry is required (secret %s/%s contains multiple registry hosts: %s)", sealedSrcNS, opts.RegistrySealedName, strings.Join(hosts, ", "))
+					return nil, fmt.Errorf("--registry is required (secret %s/%s contains multiple registry hosts: %s)", secretSrcNS, opts.RegistrySecretName, strings.Join(hosts, ", "))
 				}
 			} else {
 				opts.Registry = hosts[0]
-				b.logger().Info("auto-detected target registry from cluster secret", "registry", opts.Registry, "secret", sealedSrcNS+"/"+opts.RegistrySealedName)
+				b.logger().Info("auto-detected target registry from cluster secret", "registry", opts.Registry, "secret", secretSrcNS+"/"+opts.RegistrySecretName)
 			}
 		} else if !opts.NoPush {
 			return nil, fmt.Errorf("--registry is required when no registry secret is configured")
@@ -314,16 +314,16 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 
 	suffix := shortRandHex(4)
 	if len(secretData) > 0 {
-		mountedSealedName = opts.RegistrySealedName
+		mountedSecretName = opts.RegistrySecretName
 		if !opts.NoPush && !opts.PlainHTTP {
-			usedRegistrySec = opts.RegistrySealedName
+			usedRegistrySec = opts.RegistrySecretName
 		}
-		if sealedSrcNS != opts.Namespace {
-			mountedSealedName = fmt.Sprintf("opensandbox-bench-buildkit-reg-%s", suffix)
-			if err := b.createMirroredSecret(ctx, opts.Namespace, mountedSealedName, secretData); err != nil {
+		if secretSrcNS != opts.Namespace {
+			mountedSecretName = fmt.Sprintf("opensandbox-bench-buildkit-reg-%s", suffix)
+			if err := b.createMirroredSecret(ctx, opts.Namespace, mountedSecretName, secretData); err != nil {
 				return nil, err
 			}
-			cleanupSealedName = mountedSealedName
+			cleanupSecretName = mountedSecretName
 		}
 	}
 
@@ -341,13 +341,13 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 			} else {
 				b.logger().Info("deleted temporary buildkit pod", "namespace", opts.Namespace, "pod", podName)
 			}
-			if cleanupSealedName != "" {
-				if delErr := b.Clientset.CoreV1().Secrets(opts.Namespace).Delete(cleanCtx, cleanupSealedName, delOpts); delErr != nil {
+			if cleanupSecretName != "" {
+				if delErr := b.Clientset.CoreV1().Secrets(opts.Namespace).Delete(cleanCtx, cleanupSecretName, delOpts); delErr != nil {
 					if !apierrors.IsNotFound(delErr) {
-						b.logger().Warn("failed to delete mirrored registry secret", "namespace", opts.Namespace, "secret", cleanupSealedName, "error", delErr)
+						b.logger().Warn("failed to delete mirrored registry secret", "namespace", opts.Namespace, "secret", cleanupSecretName, "error", delErr)
 					}
 				} else {
-					b.logger().Info("deleted mirrored registry secret", "namespace", opts.Namespace, "secret", cleanupSealedName)
+					b.logger().Info("deleted mirrored registry secret", "namespace", opts.Namespace, "secret", cleanupSecretName)
 				}
 			}
 		}()
@@ -376,7 +376,7 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 	}
 
 	// Create and wait for the in-cluster BuildKit pod on an x86_64/amd64 node.
-	if err := b.createBuildKitPod(ctx, opts, podName, mountedSealedName); err != nil {
+	if err := b.createBuildKitPod(ctx, opts, podName, mountedSecretName); err != nil {
 		return nil, err
 	}
 	if err := b.waitBuildKitReady(ctx, opts.Namespace, podName); err != nil {
@@ -488,7 +488,7 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 		Registry:          opts.Registry,
 		RepoPrefix:        opts.RepoPrefix,
 		Tag:               opts.Tag,
-		RegistrySealed:    usedRegistrySec,
+		RegistrySecret:    usedRegistrySec,
 		OpenSandboxCommit: osbCommit,
 		FastSandboxCommit: fsbCommit,
 		Images:            orderedResults,
@@ -527,7 +527,7 @@ func (b *BuildKitRunner) ensureNamespace(ctx context.Context, ns string) error {
 	return nil
 }
 
-func (b *BuildKitRunner) findRegistrySecret(ctx context.Context, sealedName, explicitNS, buildNS string) ([]byte, string, error) {
+func (b *BuildKitRunner) findRegistrySecret(ctx context.Context, secretName, explicitNS, buildNS string) ([]byte, string, error) {
 	candidates := make([]string, 0, 4)
 	if strings.TrimSpace(explicitNS) != "" {
 		candidates = append(candidates, strings.TrimSpace(explicitNS))
@@ -547,20 +547,20 @@ func (b *BuildKitRunner) findRegistrySecret(ctx context.Context, sealedName, exp
 	}
 
 	for _, ns := range candidates {
-		sec, err := b.Clientset.CoreV1().Secrets(ns).Get(ctx, sealedName, metav1.GetOptions{})
+		sec, err := b.Clientset.CoreV1().Secrets(ns).Get(ctx, secretName, metav1.GetOptions{})
 		if err != nil {
 			if apierrors.IsNotFound(err) {
 				continue
 			}
-			return nil, "", fmt.Errorf("get registry secret %s/%s: %w", ns, sealedName, err)
+			return nil, "", fmt.Errorf("get registry secret %s/%s: %w", ns, secretName, err)
 		}
 		raw, ok := sec.Data[corev1.DockerConfigJsonKey]
 		if !ok || len(raw) == 0 {
-			return nil, "", fmt.Errorf("secret %s/%s is missing %s key", ns, sealedName, corev1.DockerConfigJsonKey)
+			return nil, "", fmt.Errorf("secret %s/%s is missing %s key", ns, secretName, corev1.DockerConfigJsonKey)
 		}
 		return raw, ns, nil
 	}
-	return nil, "", fmt.Errorf("%w: %q in namespaces %v", errRegistrySecretNotFound, sealedName, candidates)
+	return nil, "", fmt.Errorf("%w: %q in namespaces %v", errRegistrySecretNotFound, secretName, candidates)
 }
 
 func (b *BuildKitRunner) createMirroredSecret(ctx context.Context, ns, name string, dockerConfigJSON []byte) error {
@@ -581,7 +581,7 @@ func (b *BuildKitRunner) createMirroredSecret(ctx context.Context, ns, name stri
 	return nil
 }
 
-func (b *BuildKitRunner) createBuildKitPod(ctx context.Context, opts Options, podName, sealedName string) error {
+func (b *BuildKitRunner) createBuildKitPod(ctx context.Context, opts Options, podName, secretName string) error {
 	privileged := true
 	stateVol := corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{},
@@ -637,8 +637,8 @@ func (b *BuildKitRunner) createBuildKitPod(ctx context.Context, opts Options, po
 		},
 	}
 	var imagePullSecrets []corev1.LocalObjectReference
-	if strings.TrimSpace(sealedName) != "" {
-		imagePullSecrets = []corev1.LocalObjectReference{{Name: sealedName}}
+	if strings.TrimSpace(secretName) != "" {
+		imagePullSecrets = []corev1.LocalObjectReference{{Name: secretName}}
 		volumeMounts = append([]corev1.VolumeMount{
 			{Name: "docker-config", MountPath: "/root/.docker", ReadOnly: true},
 		}, volumeMounts...)
@@ -647,7 +647,7 @@ func (b *BuildKitRunner) createBuildKitPod(ctx context.Context, opts Options, po
 				Name: "docker-config",
 				VolumeSource: corev1.VolumeSource{
 					Secret: &corev1.SecretVolumeSource{
-						SecretName: sealedName,
+						SecretName: secretName,
 						Items: []corev1.KeyToPath{
 							{Key: corev1.DockerConfigJsonKey, Path: "config.json"},
 						},

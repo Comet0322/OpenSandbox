@@ -22,9 +22,9 @@ import (
 
 func TestTokenAuthentication(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ticket := r.Header.Get("Authorization")
-		expectedTicket := "token test-token"
-		if ticket != expectedTicket {
+		token := r.Header.Get("Authorization")
+		expectedToken := "token test-token"
+		if token != expectedToken {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -33,7 +33,7 @@ func TestTokenAuthentication(t *testing.T) {
 	defer server.Close()
 
 	auth := NewAuth()
-	auth.Ticket = "test-token"
+	auth.Token = "test-token"
 
 	client := NewClient(&http.Client{}, auth)
 
@@ -54,10 +54,9 @@ func TestTokenAuthentication(t *testing.T) {
 }
 
 func TestBasicAuthentication(t *testing.T) {
-	wantPhrase := "pw-" + t.Name()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		username, phrase, ok := r.BasicAuth()
-		if !ok || username != "testuser" || phrase != wantPhrase {
+		username, password, ok := r.BasicAuth()
+		if !ok || username != "testuser" || password != "testpass" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -67,7 +66,7 @@ func TestBasicAuthentication(t *testing.T) {
 
 	auth := NewAuth()
 	auth.Username = "testuser"
-	auth.Phrase = wantPhrase
+	auth.Password = "testpass"
 
 	client := NewClient(&http.Client{}, auth)
 
@@ -88,21 +87,20 @@ func TestBasicAuthentication(t *testing.T) {
 }
 
 func TestAuthValidation(t *testing.T) {
-	phrase := "pw-" + t.Name()
 	emptyAuth := NewAuth()
 	if emptyAuth.IsValid() {
 		t.Error("Empty Auth should be invalid, but was determined to be valid")
 	}
 
 	tokenAuth := NewAuth()
-	tokenAuth.Ticket = "test-token"
+	tokenAuth.Token = "test-token"
 	if !tokenAuth.IsValid() {
 		t.Error("Auth with token should be valid, but was determined to be invalid")
 	}
 
 	basicAuth := NewAuth()
 	basicAuth.Username = "testuser"
-	basicAuth.Phrase = phrase
+	basicAuth.Password = "testpass"
 	if !basicAuth.IsValid() {
 		t.Error("Auth with Basic Auth should be valid, but was determined to be invalid")
 	}
@@ -114,9 +112,9 @@ func TestAuthValidation(t *testing.T) {
 	}
 
 	mixedAuth := NewAuth()
-	mixedAuth.Ticket = "test-token"
+	mixedAuth.Token = "test-token"
 	mixedAuth.Username = "testuser"
-	mixedAuth.Phrase = phrase
+	mixedAuth.Password = "testpass"
 	if !mixedAuth.IsValid() {
 		t.Error("Auth with both token and Basic Auth should be valid, but was determined to be invalid")
 	}

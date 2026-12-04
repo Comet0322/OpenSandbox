@@ -48,9 +48,9 @@ type subjectIPCReport struct {
 }
 
 type subjectIPCChild struct {
-	input          io.WriteCloser
-	output         *json.Decoder
-	socket, ticket string
+	input         io.WriteCloser
+	output        *json.Decoder
+	socket, token string
 }
 
 func (c *subjectIPCChild) exchange(t *testing.T, value any) subjectIPCReport {
@@ -80,7 +80,7 @@ func launchSubjectIPCChild(t *testing.T) *subjectIPCChild {
 	dir, err := os.MkdirTemp("", "os-subject-")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
-	ticket, err := revision.NewSessionToken()
+	token, err := revision.NewSessionToken()
 	require.NoError(t, err)
 	cmd := exec.Command(python, "tests/fixtures/subject_revision_child.py")
 	cmd.Stderr = io.Discard // Do not forward potentially payload-bearing tracebacks.
@@ -101,8 +101,8 @@ func launchSubjectIPCChild(t *testing.T) *subjectIPCChild {
 		}
 		_ = output.Close()
 	})
-	c := &subjectIPCChild{input: input, output: json.NewDecoder(output), socket: filepath.Join(dir, "ipc.sock"), ticket: ticket}
-	require.True(t, c.exchange(t, map[string]any{"control": "subject-test-control", "socket": c.socket, "token": ticket}).Ready)
+	c := &subjectIPCChild{input: input, output: json.NewDecoder(output), socket: filepath.Join(dir, "ipc.sock"), token: token}
+	require.True(t, c.exchange(t, map[string]any{"control": "subject-test-control", "socket": c.socket, "token": token}).Ready)
 	return c
 }
 
@@ -125,7 +125,7 @@ func subjectPayload(t *testing.T, bound bool, version int64) []byte {
 
 func subjectTransport(t *testing.T, c *subjectIPCChild, target revision.SubjectTarget) *revision.SubjectUnixTransport {
 	t.Helper()
-	transport, err := revision.NewSubjectUnixTransport(c.socket, c.ticket, "subject-test-control", target, 65536)
+	transport, err := revision.NewSubjectUnixTransport(c.socket, c.token, "subject-test-control", target, 65536)
 	require.NoError(t, err)
 	return transport
 }
@@ -135,13 +135,13 @@ func subjectIdentity(target revision.SubjectTarget, epoch, vault int64, payload 
 	return revision.Identity{ControlGeneration: "subject-test-control", SubjectGeneration: target.SubjectGeneration, DecisionEpoch: epoch, VaultRevision: vault, PolicyEpoch: 0, Digest: hex.EncodeToString(digest[:])}
 }
 
-func (c *subjectIPCChild) post(t *testing.T, path string, body []byte, ticket string, duplicateAuth bool) int {
+func (c *subjectIPCChild) post(t *testing.T, path string, body []byte, token string, duplicateAuth bool) int {
 	t.Helper()
-	status, _ := c.response(t, path, body, ticket, duplicateAuth)
+	status, _ := c.response(t, path, body, token, duplicateAuth)
 	return status
 }
 
-func (c *subjectIPCChild) response(t *testing.T, path string, body []byte, ticket string, duplicateAuth bool) (int, []byte) {
+func (c *subjectIPCChild) response(t *testing.T, path string, body []byte, token string, duplicateAuth bool) (int, []byte) {
 	t.Helper()
 	transport := &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", c.socket)
@@ -151,9 +151,9 @@ func (c *subjectIPCChild) response(t *testing.T, path string, body []byte, ticke
 	request, err := http.NewRequest(http.MethodPost, "http://unix"+path, bytes.NewReader(body))
 	require.NoError(t, err)
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", "Bearer "+ticket)
+	request.Header.Set("Authorization", "Bearer "+token)
 	if duplicateAuth {
-		request.Header.Add("Authorization", "Bearer "+ticket)
+		request.Header.Add("Authorization", "Bearer "+token)
 	}
 	response, err := client.Do(request)
 	require.NoError(t, err)
@@ -169,7 +169,7 @@ func TestSubjectRevisionRealIPCIsolationAndReplay(t *testing.T) {
 	child := launchSubjectIPCChild(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	lifecycle, err := revision.NewSubjectLifecycleClient(child.socket, child.ticket, "subject-test-control")
+	lifecycle, err := revision.NewSubjectLifecycleClient(child.socket, child.token, "subject-test-control")
 	require.NoError(t, err)
 	a := revision.SubjectTarget{SubjectKey: "s-a", SubjectGeneration: "generation-a"}
 	b := revision.SubjectTarget{SubjectKey: "s-b", SubjectGeneration: "generation-b"}
@@ -228,7 +228,7 @@ func TestSubjectRevisionRealIPCIsolationAndReplay(t *testing.T) {
 	// a missing lifecycle high-water check by rejecting this as a conflict.
 	raw, err := json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "lifecycleSequence": 1, "target": a})
 	require.NoError(t, err)
-	status, rejection := child.response(t, "/v2/subjects/register", raw, child.ticket, false)
+	status, rejection := child.response(t, "/v2/subjects/register", raw, child.token, false)
 	require.Equal(t, 409, status)
 	require.JSONEq(t, `{"error":"stale_lifecycle_sequence"}`, string(rejection))
 	_, err = ta.Readback(ctx)
@@ -247,9 +247,9 @@ func TestSubjectRevisionRealIPCIsolationAndReplay(t *testing.T) {
 	_, err = ta.Readback(ctx)
 	require.Error(t, err)
 	raw, _ = json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "lifecycleSequence": 1, "target": a})
-	require.Equal(t, 409, child.post(t, "/v2/subjects/register", raw, child.ticket, false))
+	require.Equal(t, 409, child.post(t, "/v2/subjects/register", raw, child.token, false))
 	raw, _ = json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "lifecycleSequence": 4, "target": a})
-	require.Equal(t, 409, child.post(t, "/v2/subjects/unload", raw, child.ticket, false))
+	require.Equal(t, 409, child.post(t, "/v2/subjects/unload", raw, child.token, false))
 	active, err = subjectTransport(t, child, replacement).Readback(ctx)
 	require.NoError(t, err)
 	require.Nil(t, active)
@@ -260,7 +260,7 @@ func TestSubjectRevisionRealIPCLostRepliesAndRejection(t *testing.T) {
 	child := launchSubjectIPCChild(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	lifecycle, err := revision.NewSubjectLifecycleClient(child.socket, child.ticket, "subject-test-control")
+	lifecycle, err := revision.NewSubjectLifecycleClient(child.socket, child.token, "subject-test-control")
 	require.NoError(t, err)
 	a := revision.SubjectTarget{SubjectKey: "s-a", SubjectGeneration: "generation-a"}
 	b := revision.SubjectTarget{SubjectKey: "s-b", SubjectGeneration: "generation-b"}
@@ -324,21 +324,21 @@ func TestSubjectRevisionRealIPCLostRepliesAndRejection(t *testing.T) {
 	require.Equal(t, &rb, child.inspect(t, b).Revision)
 	request, _ := json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "target": a})
 	require.Equal(t, 401, child.post(t, "/v2/revisions/active", request, strings.Repeat("x", 43), false))
-	require.Equal(t, 401, child.post(t, "/v2/revisions/active", request, child.ticket, true))
+	require.Equal(t, 401, child.post(t, "/v2/revisions/active", request, child.token, true))
 	// Keep the target valid so only duplicate/extra-field strictness can reject.
 	targetJSON, err := json.Marshal(a)
 	require.NoError(t, err)
 	duplicateTarget := []byte(`{"controlGeneration":"subject-test-control","target":` + string(targetJSON) + `,"target":` + string(targetJSON) + `}`)
-	require.Equal(t, 400, child.post(t, "/v2/revisions/active", duplicateTarget, child.ticket, false))
+	require.Equal(t, 400, child.post(t, "/v2/revisions/active", duplicateTarget, child.token, false))
 	extraField, err := json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "target": a, "extra": true})
 	require.NoError(t, err)
-	require.Equal(t, 400, child.post(t, "/v2/revisions/active", extraField, child.ticket, false))
+	require.Equal(t, 400, child.post(t, "/v2/revisions/active", extraField, child.token, false))
 	wrongControl, _ := json.Marshal(map[string]any{"controlGeneration": "other", "target": a})
-	require.Equal(t, 409, child.post(t, "/v2/revisions/active", wrongControl, child.ticket, false))
-	require.Equal(t, 413, child.post(t, "/v2/subjects/register", bytes.Repeat([]byte(" "), 8193), child.ticket, false))
+	require.Equal(t, 409, child.post(t, "/v2/revisions/active", wrongControl, child.token, false))
+	require.Equal(t, 413, child.post(t, "/v2/subjects/register", bytes.Repeat([]byte(" "), 8193), child.token, false))
 	badTarget := revision.SubjectTarget{SubjectKey: a.SubjectKey, SubjectGeneration: b.SubjectGeneration}
 	raw, _ := json.Marshal(map[string]any{"target": badTarget, "revision": rb})
-	require.Equal(t, 409, child.post(t, "/v2/revisions/commit", raw, child.ticket, false))
+	require.Equal(t, 409, child.post(t, "/v2/revisions/commit", raw, child.token, false))
 	// Exact bytes and validator are independently necessary, even with a valid
 	// outer target and fresh revision epoch.
 	// Valid schema and digest, but payload vault revision 3 disagrees with
@@ -358,19 +358,19 @@ func TestSubjectRevisionRealIPCLostRepliesAndRejection(t *testing.T) {
 func TestSubjectLifecycleRealIPCConsumptionAndExactReplay(t *testing.T) {
 	child := launchSubjectIPCChild(t)
 	raw := []byte(`{"controlGeneration":"subject-test-control","lifecycleSequence":1,"target":null}`)
-	status, receipt := child.response(t, "/v2/subjects/register", raw, child.ticket, false)
+	status, receipt := child.response(t, "/v2/subjects/register", raw, child.token, false)
 	require.Equal(t, 400, status)
 	var consumed revision.LifecycleReceipt
 	require.NoError(t, json.Unmarshal(receipt, &consumed))
 	require.Equal(t, int64(1), consumed.LifecycleSequence)
 	require.Equal(t, "invalid_target", consumed.Result.Outcome)
-	status, retry := child.response(t, "/v2/subjects/register", raw, child.ticket, false)
+	status, retry := child.response(t, "/v2/subjects/register", raw, child.token, false)
 	require.Equal(t, 400, status)
 	require.JSONEq(t, string(receipt), string(retry))
 	statusBody := []byte(`{"controlGeneration":"subject-test-control"}`)
 	checkSequence := func(want int64) {
 		t.Helper()
-		status, body := child.response(t, "/v2/subjects/lifecycle-status", statusBody, child.ticket, false)
+		status, body := child.response(t, "/v2/subjects/lifecycle-status", statusBody, child.token, false)
 		require.Equal(t, 200, status)
 		var state struct {
 			LastSequence  int64  `json:"lastSequence"`
@@ -384,14 +384,14 @@ func TestSubjectLifecycleRealIPCConsumptionAndExactReplay(t *testing.T) {
 	}
 	checkSequence(1)
 	// Same semantic command with different raw bytes is a conflict, not a retry.
-	require.Equal(t, 409, child.post(t, "/v2/subjects/register", append([]byte(" "), raw...), child.ticket, false))
-	require.Equal(t, 400, child.post(t, "/v2/subjects/register", []byte(`{"controlGeneration":"subject-test-control","lifecycleSequence":2,"target":null,"extra":1}`), child.ticket, false))
-	require.Equal(t, 409, child.post(t, "/v2/subjects/register", []byte(`{"controlGeneration":"other","lifecycleSequence":2,"target":null}`), child.ticket, false))
+	require.Equal(t, 409, child.post(t, "/v2/subjects/register", append([]byte(" "), raw...), child.token, false))
+	require.Equal(t, 400, child.post(t, "/v2/subjects/register", []byte(`{"controlGeneration":"subject-test-control","lifecycleSequence":2,"target":null,"extra":1}`), child.token, false))
+	require.Equal(t, 409, child.post(t, "/v2/subjects/register", []byte(`{"controlGeneration":"other","lifecycleSequence":2,"target":null}`), child.token, false))
 	require.Equal(t, 401, child.post(t, "/v2/subjects/register", raw, strings.Repeat("z", 43), false))
 	checkSequence(1)
 	target := revision.SubjectTarget{SubjectKey: "s-a", SubjectGeneration: "generation-a"}
 	next, _ := json.Marshal(map[string]any{"controlGeneration": "subject-test-control", "lifecycleSequence": 2, "target": target})
-	require.Equal(t, 200, child.post(t, "/v2/subjects/register", next, child.ticket, false))
+	require.Equal(t, 200, child.post(t, "/v2/subjects/register", next, child.token, false))
 	checkSequence(2)
 	// An exact retry must retain a pending snapshot instead of reconstructing its owner.
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -401,7 +401,7 @@ func TestSubjectLifecycleRealIPCConsumptionAndExactReplay(t *testing.T) {
 	identity := subjectIdentity(target, 1, 1, payload)
 	_, err := transport.Prepare(ctx, identity, payload)
 	require.NoError(t, err)
-	require.Equal(t, 200, child.post(t, "/v2/subjects/register", next, child.ticket, false))
+	require.Equal(t, 200, child.post(t, "/v2/subjects/register", next, child.token, false))
 	_, err = transport.Commit(ctx, identity)
 	require.NoError(t, err)
 	require.Equal(t, &identity, child.inspect(t, target).Revision)

@@ -78,7 +78,7 @@ type Store struct {
 	mu                sync.RWMutex
 	exists            bool
 	revision          int64
-	badges            map[string]record
+	credentials       map[string]record
 	bindings          map[string]Binding
 	activeTag         string
 	activeSnapshot    *ActiveSnapshot
@@ -177,7 +177,7 @@ type Match struct {
 
 type Auth struct {
 	Type          string              `json:"type,omitempty"`
-	Badge         string              `json:"credential,omitempty"`
+	Credential    string              `json:"credential,omitempty"`
 	BodyDigest    string              `json:"bodyDigest,omitempty"`
 	Name          string              `json:"name,omitempty"`
 	Headers       []CustomHeaderEntry `json:"headers,omitempty"`
@@ -185,12 +185,12 @@ type Auth struct {
 }
 
 type CustomHeaderEntry struct {
-	Name  string `json:"name"`
-	Badge string `json:"credential"`
+	Name       string `json:"name"`
+	Credential string `json:"credential"`
 }
 
 type Substitution struct {
-	Badge       string   `json:"credential"`
+	Credential  string   `json:"credential"`
 	Placeholder string   `json:"placeholder"`
 	In          []string `json:"in"`
 }
@@ -227,7 +227,7 @@ type BindingMetadata struct {
 type AuthMetadata struct {
 	Type       string `json:"type,omitempty"`
 	Name       string `json:"name,omitempty"`
-	Badge      string `json:"credential,omitempty"`
+	Credential string `json:"credential,omitempty"`
 	BodyDigest string `json:"bodyDigest,omitempty"`
 }
 
@@ -241,7 +241,7 @@ type ActiveSnapshot struct {
 // is rendered locally, only the credential the per-request resolve path
 // consults (always exchange-sourced, per the cross-lock).
 type ExchangeRef struct {
-	Badge      string `json:"credential"`
+	Credential string `json:"credential"`
 	BodyDigest string `json:"bodyDigest,omitempty"`
 }
 
@@ -301,7 +301,7 @@ func NewStoreWithRegistry(mitmGate *mitmproxy.HealthGate, requireToken func() bo
 		registry = NewSourceRegistry()
 	}
 	return &Store{
-		badges:       make(map[string]record),
+		credentials:  make(map[string]record),
 		bindings:     make(map[string]Binding),
 		mutationTag:  newActiveSnapshotTag(),
 		mitmGate:     mitmGate,
@@ -318,11 +318,11 @@ func (v *Store) Create(req CreateRequest, pol *policy.NetworkPolicy) (State, err
 		return State{}, ErrExists
 	}
 
-	badges, bindings, err := v.buildCreate(req, pol, 1)
+	credentials, bindings, err := v.buildCreate(req, pol, 1)
 	if err != nil {
 		return State{}, err
 	}
-	v.publishLocked(true, 1, badges, bindings)
+	v.publishLocked(true, 1, credentials, bindings)
 	return v.sanitizedLocked(), nil
 }
 
@@ -346,11 +346,11 @@ func (v *Store) Replace(req ReplaceRequest, pol *policy.NetworkPolicy) (State, b
 	if !created {
 		next = v.revision + 1
 	}
-	badges, bindings, err := v.buildCreate(req.CreateRequest, pol, next)
+	credentials, bindings, err := v.buildCreate(req.CreateRequest, pol, next)
 	if err != nil {
 		return State{}, false, err
 	}
-	v.publishLocked(true, next, badges, bindings)
+	v.publishLocked(true, next, credentials, bindings)
 	return v.sanitizedLocked(), created, nil
 }
 
@@ -365,11 +365,11 @@ func (v *Store) Patch(req MutationRequest, pol *policy.NetworkPolicy) (State, er
 	}
 
 	nextRevision := v.revision + 1
-	badges, bindings, err := v.buildPatch(req, pol, nextRevision)
+	credentials, bindings, err := v.buildPatch(req, pol, nextRevision)
 	if err != nil {
 		return State{}, err
 	}
-	v.publishLocked(true, nextRevision, badges, bindings)
+	v.publishLocked(true, nextRevision, credentials, bindings)
 	return v.sanitizedLocked(), nil
 }
 
@@ -385,11 +385,11 @@ func (v *Store) Reload(revision int64, req CreateRequest, pol *policy.NetworkPol
 	if revision < 1 {
 		return fmt.Errorf("vault reload revision %d must be positive", revision)
 	}
-	badges, bindings, err := v.buildCreate(req, pol, revision)
+	credentials, bindings, err := v.buildCreate(req, pol, revision)
 	if err != nil {
 		return err
 	}
-	v.publishLocked(true, revision, badges, bindings)
+	v.publishLocked(true, revision, credentials, bindings)
 	return nil
 }
 
@@ -422,10 +422,10 @@ func (v *Store) Full() (FullRevision, error) {
 	}
 	full := FullRevision{
 		Revision:    v.revision,
-		Credentials: make([]Credential, 0, len(v.badges)),
+		Credentials: make([]Credential, 0, len(v.credentials)),
 		Bindings:    make([]Binding, 0, len(v.bindings)),
 	}
-	for _, r := range v.badges {
+	for _, r := range v.credentials {
 		full.Credentials = append(full.Credentials, Credential{
 			Name:   r.Name,
 			Source: append(json.RawMessage(nil), r.raw...),
@@ -440,7 +440,7 @@ func (v *Store) Full() (FullRevision, error) {
 }
 
 func (v *Store) sanitizedLocked() State {
-	return sanitizedState(v.revision, v.badges, v.bindings)
+	return sanitizedState(v.revision, v.credentials, v.bindings)
 }
 
 func (v *Store) ActiveSnapshot() (ActiveSnapshot, error) {
@@ -471,7 +471,7 @@ func (v *Store) ActiveSnapshotIfChanged(
 	if v.activeSnapshot != nil {
 		return cloneActiveSnapshot(*v.activeSnapshot), v.activeTag, true, nil
 	}
-	snapshot, err := renderActiveSnapshot(ctx, v.revision, v.badges, v.bindings)
+	snapshot, err := renderActiveSnapshot(ctx, v.revision, v.credentials, v.bindings)
 	if err != nil {
 		return ActiveSnapshot{}, "", false, err
 	}
@@ -497,7 +497,7 @@ func (v *Store) ValidateActiveAgainstPolicy(pol *policy.NetworkPolicy) error {
 	if !v.exists || len(v.bindings) == 0 {
 		return nil
 	}
-	return v.validateCandidate(v.badges, v.bindings, pol)
+	return v.validateCandidate(v.credentials, v.bindings, pol)
 }
 
 func (v *Store) Ready(ctx context.Context) error {
@@ -519,21 +519,21 @@ func (v *Store) Ready(ctx context.Context) error {
 	return nil
 }
 
-func (v *Store) validateCandidate(badges map[string]record, bindings map[string]Binding, pol *policy.NetworkPolicy) error {
+func (v *Store) validateCandidate(credentials map[string]record, bindings map[string]Binding, pol *policy.NetworkPolicy) error {
 	if len(bindings) > 0 && pol == nil {
 		return fmt.Errorf("credential vault bindings require an egress policy")
 	}
 	if len(bindings) > 0 && pol.DefaultAction != policy.ActionDeny {
 		log.Warnf("credential vault: default-allow egress policy is deprecated and may allow credential destination bypass; use defaultAction=deny")
 	}
-	if err := v.validateExchangeAdmission(badges); err != nil {
+	if err := v.validateExchangeAdmission(credentials); err != nil {
 		return err
 	}
 	for _, b := range bindings {
-		if err := validateBindingCredentialRefs(b, badges); err != nil {
+		if err := validateBindingCredentialRefs(b, credentials); err != nil {
 			return err
 		}
-		if err := validateAuthSourceCrossLock(b, badges); err != nil {
+		if err := validateAuthSourceCrossLock(b, credentials); err != nil {
 			return err
 		}
 		if err := v.validateBindingPolicy(b, pol); err != nil {
@@ -549,9 +549,9 @@ func (v *Store) validateCandidate(badges map[string]record, bindings map[string]
 // validateExchangeAdmission fails closed on exchange-sourced credentials:
 // all stores require ready resolver operator configuration (D13).
 // Inline-only vaults are unaffected.
-func (v *Store) validateExchangeAdmission(badges map[string]record) error {
+func (v *Store) validateExchangeAdmission(credentials map[string]record) error {
 	hasExchange := false
-	for _, credential := range badges {
+	for _, credential := range credentials {
 		if credential.SourceType == "exchange" {
 			hasExchange = true
 			break
@@ -729,8 +729,8 @@ func normalizeAuth(a *Auth) error {
 	}
 	switch a.Type {
 	case "bearer", "basic":
-		a.Badge = strings.TrimSpace(a.Badge)
-		if a.Badge == "" {
+		a.Credential = strings.TrimSpace(a.Credential)
+		if a.Credential == "" {
 			return fmt.Errorf("%s auth requires credential", a.Type)
 		}
 	case "apiKey":
@@ -738,8 +738,8 @@ func normalizeAuth(a *Auth) error {
 		if err := validateCredentialHeaderName(a.Name); err != nil {
 			return err
 		}
-		a.Badge = strings.TrimSpace(a.Badge)
-		if a.Badge == "" {
+		a.Credential = strings.TrimSpace(a.Credential)
+		if a.Credential == "" {
 			return fmt.Errorf("%s auth requires credential", a.Type)
 		}
 	case "customHeaders":
@@ -758,13 +758,13 @@ func normalizeAuth(a *Auth) error {
 				return fmt.Errorf("duplicate custom header name %q", h.Name)
 			}
 			seen[key] = struct{}{}
-			h.Badge = strings.TrimSpace(h.Badge)
-			if h.Badge == "" {
+			h.Credential = strings.TrimSpace(h.Credential)
+			if h.Credential == "" {
 				return fmt.Errorf("customHeaders entry %q requires credential", h.Name)
 			}
 		}
 	case "passthrough":
-		if strings.TrimSpace(a.Badge) != "" {
+		if strings.TrimSpace(a.Credential) != "" {
 			return fmt.Errorf("passthrough auth does not accept credential")
 		}
 		if strings.TrimSpace(a.Name) != "" {
@@ -776,8 +776,8 @@ func normalizeAuth(a *Auth) error {
 	case "":
 		// Typeless: the exchange-only reference form; cross-lock enforces
 		// the exchange source. Headers resolve per request, never locally.
-		a.Badge = strings.TrimSpace(a.Badge)
-		if a.Badge == "" {
+		a.Credential = strings.TrimSpace(a.Credential)
+		if a.Credential == "" {
 			return fmt.Errorf("typeless auth requires credential")
 		}
 		if strings.TrimSpace(a.Name) != "" {
@@ -806,9 +806,9 @@ func validateCredentialHeaderName(name string) error {
 	return nil
 }
 
-func validateBindingCredentialRefs(b Binding, badges map[string]record) error {
+func validateBindingCredentialRefs(b Binding, credentials map[string]record) error {
 	for _, name := range credentialRefsForAuth(b.Auth) {
-		if _, ok := badges[name]; !ok {
+		if _, ok := credentials[name]; !ok {
 			return fmt.Errorf("binding %q references unknown credential %q", b.Name, name)
 		}
 	}
@@ -819,9 +819,9 @@ func validateBindingCredentialRefs(b Binding, badges map[string]record) error {
 // auth types and substitutions render locally and reject exchange-sourced
 // credentials; the typeless form accepts only exchange-sourced ones.
 // passthrough references no auth credential.
-func validateAuthSourceCrossLock(b Binding, badges map[string]record) error {
+func validateAuthSourceCrossLock(b Binding, credentials map[string]record) error {
 	for _, name := range authCredentialRefs(b.Auth) {
-		rec, ok := badges[name]
+		rec, ok := credentials[name]
 		if !ok {
 			continue // unknown references are reported by validateBindingCredentialRefs
 		}
@@ -838,7 +838,7 @@ func validateAuthSourceCrossLock(b Binding, badges map[string]record) error {
 		}
 	}
 	for _, name := range substitutionCredentialRefs(b.Auth) {
-		rec, ok := badges[name]
+		rec, ok := credentials[name]
 		if !ok {
 			continue
 		}
@@ -858,12 +858,12 @@ func authCredentialRefs(auth Auth) []string {
 	switch auth.Type {
 	case "customHeaders":
 		for _, h := range auth.Headers {
-			out = append(out, h.Badge)
+			out = append(out, h.Credential)
 		}
 	case "passthrough":
 	default:
-		if auth.Badge != "" {
-			out = append(out, auth.Badge)
+		if auth.Credential != "" {
+			out = append(out, auth.Credential)
 		}
 	}
 	return out
@@ -872,25 +872,25 @@ func authCredentialRefs(auth Auth) []string {
 func substitutionCredentialRefs(auth Auth) []string {
 	var out []string
 	for _, substitution := range auth.Substitutions {
-		out = append(out, substitution.Badge)
+		out = append(out, substitution.Credential)
 	}
 	return out
 }
 
-func resolveCredentialValue(ctx context.Context, name string, badges map[string]record) (string, error) {
-	c, ok := badges[name]
+func resolveCredentialValue(ctx context.Context, name string, credentials map[string]record) (string, error) {
+	c, ok := credentials[name]
 	if !ok {
 		return "", fmt.Errorf("unknown credential %q", name)
 	}
 	return c.Source.Resolve(ctx)
 }
 
-func renderInjectionHeaders(ctx context.Context, auth Auth, badges map[string]record) ([]InjectionHeader, []string, error) {
+func renderInjectionHeaders(ctx context.Context, auth Auth, credentials map[string]record) ([]InjectionHeader, []string, error) {
 	var headers []InjectionHeader
 	var redactions []string
 	switch auth.Type {
 	case "bearer":
-		value, err := resolveCredentialValue(ctx, auth.Badge, badges)
+		value, err := resolveCredentialValue(ctx, auth.Credential, credentials)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -898,7 +898,7 @@ func renderInjectionHeaders(ctx context.Context, auth Auth, badges map[string]re
 		headers = append(headers, InjectionHeader{Name: "Authorization", Value: rendered})
 		redactions = append(redactions, value, rendered)
 	case "basic":
-		value, err := resolveCredentialValue(ctx, auth.Badge, badges)
+		value, err := resolveCredentialValue(ctx, auth.Credential, credentials)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -906,7 +906,7 @@ func renderInjectionHeaders(ctx context.Context, auth Auth, badges map[string]re
 		headers = append(headers, InjectionHeader{Name: "Authorization", Value: rendered})
 		redactions = append(redactions, value, rendered)
 	case "apiKey":
-		value, err := resolveCredentialValue(ctx, auth.Badge, badges)
+		value, err := resolveCredentialValue(ctx, auth.Credential, credentials)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -914,7 +914,7 @@ func renderInjectionHeaders(ctx context.Context, auth Auth, badges map[string]re
 		redactions = append(redactions, value)
 	case "customHeaders":
 		for _, h := range auth.Headers {
-			value, err := resolveCredentialValue(ctx, h.Badge, badges)
+			value, err := resolveCredentialValue(ctx, h.Credential, credentials)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -932,11 +932,11 @@ func renderInjectionHeaders(ctx context.Context, auth Auth, badges map[string]re
 	return headers, redactions, nil
 }
 
-func renderSubstitutions(ctx context.Context, auth Auth, badges map[string]record) ([]InjectionSubstitution, []string, error) {
+func renderSubstitutions(ctx context.Context, auth Auth, credentials map[string]record) ([]InjectionSubstitution, []string, error) {
 	substitutions := make([]InjectionSubstitution, 0, len(auth.Substitutions))
 	redactions := make([]string, 0, len(auth.Substitutions)*6)
 	for _, substitution := range auth.Substitutions {
-		value, err := resolveCredentialValue(ctx, substitution.Badge, badges)
+		value, err := resolveCredentialValue(ctx, substitution.Credential, credentials)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -1043,7 +1043,7 @@ func sanitizeAuth(auth Auth) AuthMetadata {
 	case "apiKey":
 		meta.Name = auth.Name
 	case "":
-		meta.Badge = auth.Badge
+		meta.Credential = auth.Credential
 		meta.BodyDigest = auth.BodyDigest
 	}
 	return meta
@@ -1059,8 +1059,8 @@ func normalizeSubstitutions(substitutions []Substitution) error {
 	seenPairs := make(map[[2]string]int)
 	for i := range substitutions {
 		substitution := &substitutions[i]
-		substitution.Badge = strings.TrimSpace(substitution.Badge)
-		if substitution.Badge == "" {
+		substitution.Credential = strings.TrimSpace(substitution.Credential)
+		if substitution.Credential == "" {
 			return fmt.Errorf("substitution %d requires credential", i)
 		}
 		if strings.TrimSpace(substitution.Placeholder) == "" {
@@ -1092,7 +1092,7 @@ func normalizeSubstitutions(substitutions []Substitution) error {
 	return nil
 }
 
-func (v *Store) applyCredentialMutations(badges map[string]record, mutations *CredentialMutationSet, revision int64) error {
+func (v *Store) applyCredentialMutations(credentials map[string]record, mutations *CredentialMutationSet, revision int64) error {
 	if mutations == nil {
 		return nil
 	}
@@ -1106,10 +1106,10 @@ func (v *Store) applyCredentialMutations(badges map[string]record, mutations *Cr
 			return fmt.Errorf("credential %q mentioned by multiple operations", name)
 		}
 		mentioned[name] = struct{}{}
-		if _, ok := badges[name]; !ok {
+		if _, ok := credentials[name]; !ok {
 			return fmt.Errorf("credential %q does not exist", name)
 		}
-		delete(badges, name)
+		delete(credentials, name)
 	}
 	for _, raw := range mutations.Replace {
 		rec, err := v.normalizeCredential(raw, revision)
@@ -1120,10 +1120,10 @@ func (v *Store) applyCredentialMutations(badges map[string]record, mutations *Cr
 			return fmt.Errorf("credential %q mentioned by multiple operations", rec.Name)
 		}
 		mentioned[rec.Name] = struct{}{}
-		if _, ok := badges[rec.Name]; !ok {
+		if _, ok := credentials[rec.Name]; !ok {
 			return fmt.Errorf("credential %q does not exist", rec.Name)
 		}
-		badges[rec.Name] = rec
+		credentials[rec.Name] = rec
 	}
 	addSeen := make(map[string]struct{})
 	for _, raw := range mutations.Add {
@@ -1138,10 +1138,10 @@ func (v *Store) applyCredentialMutations(badges map[string]record, mutations *Cr
 			return fmt.Errorf("duplicate credential add name %q", rec.Name)
 		}
 		addSeen[rec.Name] = struct{}{}
-		if _, ok := badges[rec.Name]; ok {
+		if _, ok := credentials[rec.Name]; ok {
 			return fmt.Errorf("credential %q already exists", rec.Name)
 		}
-		badges[rec.Name] = rec
+		credentials[rec.Name] = rec
 	}
 	return nil
 }

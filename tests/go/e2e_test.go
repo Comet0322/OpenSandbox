@@ -106,11 +106,11 @@ func TestE2E_FullLifecycle(t *testing.T) {
 	execdURL = strings.Replace(execdURL, "host.docker.internal", "localhost", 1)
 	t.Logf("Normalized execd URL: %s", execdURL)
 
-	execTicket := ""
+	execToken := ""
 	if endpoint.Headers != nil {
-		execTicket = endpoint.Headers["X-EXECD-ACCESS-TOKEN"]
+		execToken = endpoint.Headers["X-EXECD-ACCESS-TOKEN"]
 	}
-	execClient := opensandbox.NewExecdClient(execdURL, execTicket)
+	execClient := opensandbox.NewExecdClient(execdURL, execToken)
 
 	// This test bypasses the SDK's high-level CreateSandbox helper (which calls
 	// WaitUntilReady) and pings execd directly through the server-side proxy.
@@ -154,11 +154,11 @@ func TestE2E_FullLifecycle(t *testing.T) {
 		}
 		egressURL = strings.Replace(egressURL, "host.docker.internal", "localhost", 1)
 
-		egressTicket := ""
+		egressToken := ""
 		if egressEndpoint.Headers != nil {
-			egressTicket = egressEndpoint.Headers["OPENSANDBOX-EGRESS-AUTH"]
+			egressToken = egressEndpoint.Headers["OPENSANDBOX-EGRESS-AUTH"]
 		}
-		egressClient := opensandbox.NewEgressClient(egressURL, egressTicket)
+		egressClient := opensandbox.NewEgressClient(egressURL, egressToken)
 
 		policy, err := egressClient.GetPolicy(ctx)
 		if err != nil {

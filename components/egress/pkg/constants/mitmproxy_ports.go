@@ -67,10 +67,10 @@ func parseExtraPorts(raw string) ([]int, error) {
 	if s == "" {
 		return nil, nil
 	}
-	tickets := strings.Split(s, ",")
-	out := make([]int, 0, len(tickets))
+	tokens := strings.Split(s, ",")
+	out := make([]int, 0, len(tokens))
 	seen := map[int]struct{}{80: {}, 443: {}}
-	for _, tok := range tickets {
+	for _, tok := range tokens {
 		t := strings.TrimSpace(tok)
 		if t == "" {
 			return nil, fmt.Errorf("mitmproxy extra ports: empty entry in %q", raw)

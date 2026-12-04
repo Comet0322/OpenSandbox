@@ -42,7 +42,7 @@ func subjectTestTarget() SubjectTarget { return SubjectTarget{"s-sandbox-a", "su
 
 func subjectTestTransport(t *testing.T, responder subjectRoundTrip) *SubjectUnixTransport {
 	t.Helper()
-	transport, err := NewSubjectUnixTransport("/tmp/not-dialed.sock", testSessionTicket, "control-a", subjectTestTarget(), 1024)
+	transport, err := NewSubjectUnixTransport("/tmp/not-dialed.sock", testSessionToken, "control-a", subjectTestTarget(), 1024)
 	require.NoError(t, err)
 	transport.ipc.client.Transport = responder
 	return transport
@@ -56,7 +56,7 @@ func TestSubjectTransportRoundTripContract(t *testing.T) {
 		paths = append(paths, r.URL.Path)
 		require.Equal(t, http.MethodPost, r.Method)
 		require.True(t, r.Close)
-		require.Equal(t, []string{"Bearer " + testSessionTicket}, r.Header.Values("Authorization"))
+		require.Equal(t, []string{"Bearer " + testSessionToken}, r.Header.Values("Authorization"))
 		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		var body map[string]json.RawMessage
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
@@ -97,25 +97,25 @@ func TestSubjectTransportRoundTripContract(t *testing.T) {
 	require.Equal(t, &identity, got)
 	require.Equal(t, []string{"/v2/revisions/prepare", "/v2/revisions/commit", "/v2/revisions/abort", "/v2/revisions/active"}, paths)
 	for _, format := range []string{"%v", "%+v", "%#v"} {
-		require.NotContains(t, fmt.Sprintf(format, transport), testSessionTicket)
+		require.NotContains(t, fmt.Sprintf(format, transport), testSessionToken)
 		require.NotContains(t, fmt.Sprintf(format, transport), "control-a")
 	}
 }
 
 func TestSubjectTransportPreflightAndBinding(t *testing.T) {
 	for _, target := range []SubjectTarget{{}, {"s", ""}, {strings.Repeat("a", 257), "g"}, {"s", strings.Repeat("g", 129)}, {"\xff", "g"}} {
-		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionTicket, "control-a", target, 1)
+		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionToken, "control-a", target, 1)
 		require.ErrorIs(t, err, ErrInvalidTransport)
 	}
 	for _, control := range []string{"", "\xff", strings.Repeat("x", 129)} {
-		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionTicket, control, subjectTestTarget(), 1)
+		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionToken, control, subjectTestTarget(), 1)
 		require.ErrorIs(t, err, ErrInvalidTransport)
 	}
 	for _, limit := range []int{0, -1, math.MaxInt} {
-		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionTicket, "control-a", subjectTestTarget(), limit)
+		_, err := NewSubjectUnixTransport("/tmp/socket", testSessionToken, "control-a", subjectTestTarget(), limit)
 		require.ErrorIs(t, err, ErrInvalidTransport)
 	}
-	_, err := NewSubjectUnixTransport("relative", testSessionTicket, "control-a", subjectTestTarget(), 1)
+	_, err := NewSubjectUnixTransport("relative", testSessionToken, "control-a", subjectTestTarget(), 1)
 	require.ErrorIs(t, err, ErrInvalidTransport)
 	_, err = NewSubjectUnixTransport("/tmp/socket", "short", "control-a", subjectTestTarget(), 1)
 	require.ErrorIs(t, err, ErrInvalidTransport)
@@ -236,7 +236,7 @@ func TestSubjectTransportConfirmedRejectionsAndSidecarCompatibility(t *testing.T
 			// The sidecar v1 transport still returns the original sentinel and
 			// its Coordinator still aborts a rejected Prepare, without adopting
 			// the Fast Sandbox worker's terminal-outcome policy.
-			sidecar, makeErr := NewUnixTransport("/tmp/not-dialed.sock", testSessionTicket, 1024)
+			sidecar, makeErr := NewUnixTransport("/tmp/not-dialed.sock", testSessionToken, 1024)
 			require.NoError(t, makeErr)
 			var paths []string
 			sidecar.client.Transport = subjectRoundTrip(func(r *http.Request) (*http.Response, error) {

@@ -57,10 +57,6 @@ from opensandbox_server.services.k8s.status_helpers import (
     _is_pool_capacity_exhausted_status,
 )
 from opensandbox_server.services.k8s.volume_helper import apply_volumes_to_pod_spec
-import secrets
-
-# Throwaway registry login, drawn per test run so no fixed value ships in source.
-_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 class _CapturingHandler(logging.Handler):
@@ -3204,7 +3200,7 @@ spec:
             namespace="test-ns",
             image_spec=ImageSpec(
                 uri="registry.example.com/img:tag",
-                auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
+                auth=ImageAuth(username="user", password="pass"),
             ),
             entrypoint=["/bin/bash"],
             env={},
@@ -3229,7 +3225,7 @@ spec:
             namespace="test-ns",
             image_spec=ImageSpec(
                 uri="registry.example.com/img:tag",
-                auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
+                auth=ImageAuth(username="user", password="pass"),
             ),
             entrypoint=["/bin/bash"],
             env={},
@@ -3294,7 +3290,7 @@ spec:
                 namespace="test-ns",
                 image_spec=ImageSpec(
                     uri="registry.example.com/img:tag",
-                    auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
+                    auth=ImageAuth(username="user", password="pass"),
                 ),
                 entrypoint=["/bin/bash"],
                 env={},

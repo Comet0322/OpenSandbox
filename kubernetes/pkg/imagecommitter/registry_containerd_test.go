@@ -42,7 +42,7 @@ func TestDockerConfigCredentialProvider(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Credential failed: %v", err)
 	}
-	if credential.Username != "robot" || credential.Phrase != "secret" {
+	if credential.Username != "robot" || credential.Password != "secret" {
 		t.Fatalf("unexpected credential: %#v", credential)
 	}
 	other, err := provider.Credential(context.Background(), "other.example.com")
@@ -81,8 +81,8 @@ func TestDockerConfigCredentialProviderSupportsIdentityToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Credential failed: %v", err)
 	}
-	if credential.RefreshTicket != "token" {
-		t.Fatalf("refresh token = %q", credential.RefreshTicket)
+	if credential.RefreshToken != "token" {
+		t.Fatalf("refresh token = %q", credential.RefreshToken)
 	}
 }
 

@@ -16,7 +16,7 @@ package auth
 
 const (
 	AuthTypeNone          = "none"
-	AuthTypeTicket        = "token"
+	AuthTypeToken         = "token"
 	AuthTypeBasic         = "basic"
 	AuthHeaderKey         = "Authorization"
 	AuthHeaderValuePrefix = "token "
@@ -29,5 +29,5 @@ func NewAuth() *Auth {
 
 // IsValid reports whether token or username/password are present.
 func (a *Auth) IsValid() bool {
-	return a.Ticket != "" || (a.Username != "" && a.Phrase != "")
+	return a.Token != "" || (a.Username != "" && a.Password != "")
 }

@@ -68,9 +68,9 @@ const (
 	runnerClusterRoleName            = RunnerServiceAccountName
 	ephemeralRegistryName            = "opensandbox-bench-registry"
 	ephemeralRegistryPort            = 5000
-	ephemeralRegistryTLSSealed       = "opensandbox-bench-registry-tls"
-	ephemeralRegistryCASealed        = "opensandbox-bench-registry-ca"
-	agentRegistrySealedName          = "fast-sandbox-agent-registry"
+	ephemeralRegistryTLSSecret       = "opensandbox-bench-registry-tls"
+	ephemeralRegistryCASecret        = "opensandbox-bench-registry-ca"
+	agentRegistrySecretName          = "fast-sandbox-agent-registry"
 	ociPublishAuthName               = "template-oci-publish-secret"
 	ephemeralRedisName               = "opensandbox-bench-redis"
 	ephemeralRedisPort               = 6379
@@ -89,7 +89,7 @@ const (
 	defaultPoolName                  = "opensandbox-bench-pool"
 	fastSandboxLoggingConfigMapName  = "fast-sandbox-logging"
 	fastSandboxRegistryConfigMapName = "fast-sandbox-registry"
-	secureAccessSealedName           = "opensandbox-bench-secure-access"
+	secureAccessSecretName           = "opensandbox-bench-secure-access"
 )
 
 var (
@@ -677,7 +677,7 @@ func normalizeArch(arch string) string {
 
 func resolvedPublishSecretName(prof *profile.BenchmarkProfile) string {
 	if prof != nil {
-		if name := strings.TrimSpace(prof.Stack.Template.PublishSealedRef); name != "" {
+		if name := strings.TrimSpace(prof.Stack.Template.PublishSecretRef); name != "" {
 			return name
 		}
 	}

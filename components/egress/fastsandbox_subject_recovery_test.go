@@ -38,11 +38,11 @@ func recoveryGhostClient(t *testing.T, control string) (*revision.SubjectLifecyc
 	t.Helper()
 	ghost := mitmproxy.SubjectRevisionIPCConfig{
 		SocketPath:        filepath.Join(t.TempDir(), "missing.sock"),
-		SessionTicket:     "r6ghostsessiontoken000000000000000000",
+		SessionToken:      "r6ghostsessiontoken000000000000000000",
 		ControlGeneration: control,
 		MaxSnapshotBytes:  defaultRevisionMaxSnapshotSize,
 	}
-	client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionTicket, ghost.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionToken, ghost.ControlGeneration)
 	require.NoError(t, err)
 	return client, ghost
 }
@@ -100,7 +100,7 @@ func TestFastSandboxSubjectRecoveryTwoSubjectGenerationWindow(t *testing.T) {
 	o.published(child2)
 	h2 := (*configs)[1].SubjectRevisionIPC
 	require.NotEqual(t, h1.ControlGeneration, h2.ControlGeneration)
-	require.NotEqual(t, h1.SessionTicket, h2.SessionTicket)
+	require.NotEqual(t, h1.SessionToken, h2.SessionToken)
 	require.NotEqual(t, h1.SocketPath, h2.SocketPath)
 	// Replay completes per subject against its own frozen inputs.
 	replayA := waitSubjectInstalled(t, h2, targetA, latestSubjectSnapshot(t, s, testUID))

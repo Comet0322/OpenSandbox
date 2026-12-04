@@ -428,7 +428,7 @@ func TestVaultSnapshotImportRejects(t *testing.T) {
 			Bindings: []credentialvault.Binding{{
 				Name:  "other",
 				Match: credentialvault.Match{Hosts: []string{"denied.example.com"}},
-				Auth:  credentialvault.Auth{Type: "bearer", Badge: "tok"},
+				Auth:  credentialvault.Auth{Type: "bearer", Credential: "tok"},
 			}},
 		}
 		raw, err := credentialvault.EncodeVaultFile(testFenceR, testFenceA, bundleTestOldRev, denied)

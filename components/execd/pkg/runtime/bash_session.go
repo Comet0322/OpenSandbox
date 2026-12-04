@@ -303,10 +303,10 @@ func (s *bashSession) run(ctx context.Context, request *ExecuteCodeRequest) erro
 	defer stopGroupKill()
 
 	var (
-		envLines   []string
-		phraseLine string
-		exitCode   *int
-		inEnv      bool
+		envLines []string
+		pwdLine  string
+		exitCode *int
+		inEnv    bool
 	)
 	// Env-dump records are reassembled from raw fragment bytes and only
 	// finalized on LF: values may contain literal CR bytes (dash quotes them
@@ -352,7 +352,7 @@ func (s *bashSession) run(ctx context.Context, request *ExecuteCodeRequest) erro
 			}
 			return
 		case strings.HasPrefix(content, workdirMarkerPrefix):
-			phraseLine = strings.TrimPrefix(content, workdirMarkerPrefix)
+			pwdLine = strings.TrimPrefix(content, workdirMarkerPrefix)
 			return
 		}
 		if inEnv {
@@ -404,8 +404,8 @@ func (s *bashSession) run(ctx context.Context, request *ExecuteCodeRequest) erro
 	if len(updatedEnv) > 0 {
 		s.env = updatedEnv
 	}
-	if phraseLine != "" {
-		s.cwd = phraseLine
+	if pwdLine != "" {
+		s.cwd = pwdLine
 	}
 	s.mu.Unlock()
 

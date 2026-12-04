@@ -39,9 +39,9 @@ type EndpointInfo struct {
 
 	// SecureAccessToken is the trimmed annotation opensandbox.io/secure-access-token value.
 	// Empty means secure access is not required.
-	SecureAccessTicket string
+	SecureAccessToken string
 }
 
 func (i EndpointInfo) AccessVerificationRequired() bool {
-	return i.SecureAccessTicket != ""
+	return i.SecureAccessToken != ""
 }

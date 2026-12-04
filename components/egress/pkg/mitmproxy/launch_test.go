@@ -178,7 +178,7 @@ func TestBuildMitmdumpEnvSetsMitmproxyHome(t *testing.T) {
 func TestBuildMitmdumpEnvHandsOffRevisionIPC(t *testing.T) {
 	cfg := &RevisionIPCConfig{
 		SocketPath:        "/run/opensandbox/revision/receiver.sock",
-		SessionTicket:     "0123456789abcdef0123456789abcdef",
+		SessionToken:      "0123456789abcdef0123456789abcdef",
 		ControlGeneration: "control-a",
 		SubjectGeneration: "subject-a",
 		MaxSnapshotBytes:  4096,
@@ -194,7 +194,7 @@ func TestBuildMitmdumpEnvHandsOffRevisionIPC(t *testing.T) {
 		cfg,
 	)
 	require.Contains(t, env, revisionIPCSocketEnv+"="+cfg.SocketPath)
-	require.Contains(t, env, revisionIPCTicketEnv+"="+cfg.SessionTicket)
+	require.Contains(t, env, revisionIPCTicketEnv+"="+cfg.SessionToken)
 	require.Contains(t, env, revisionIPCControlGenerationEnv+"="+cfg.ControlGeneration)
 	require.Contains(t, env, revisionIPCSubjectGenerationEnv+"="+cfg.SubjectGeneration)
 	require.Contains(t, env, revisionIPCMaxSnapshotBytesEnv+"=4096")
@@ -222,7 +222,7 @@ func TestBuildMitmdumpEnvScrubsDisabledRevisionIPC(t *testing.T) {
 func TestRevisionIPCConfigRejectsInvalidValuesWithoutSecrets(t *testing.T) {
 	valid := RevisionIPCConfig{
 		SocketPath:        "/run/opensandbox/revision/receiver.sock",
-		SessionTicket:     "0123456789abcdef0123456789abcdef",
+		SessionToken:      "0123456789abcdef0123456789abcdef",
 		ControlGeneration: "control-a",
 		SubjectGeneration: "subject-a",
 		MaxSnapshotBytes:  4096,
@@ -235,7 +235,7 @@ func TestRevisionIPCConfigRejectsInvalidValuesWithoutSecrets(t *testing.T) {
 			candidate.SocketPath = "/run/opensandbox/\x00.sock"
 			return candidate
 		}(),
-		func() RevisionIPCConfig { candidate := valid; candidate.SessionTicket = "secret"; return candidate }(),
+		func() RevisionIPCConfig { candidate := valid; candidate.SessionToken = "secret"; return candidate }(),
 		func() RevisionIPCConfig { candidate := valid; candidate.ControlGeneration = ""; return candidate }(),
 		func() RevisionIPCConfig {
 			candidate := valid
@@ -249,8 +249,8 @@ func TestRevisionIPCConfigRejectsInvalidValuesWithoutSecrets(t *testing.T) {
 		err := validateRevisionIPCConfig(&candidate)
 		require.Error(t, err)
 		require.Equal(t, "mitmproxy: invalid revision IPC configuration", err.Error())
-		if candidate.SessionTicket != "" {
-			require.NotContains(t, err.Error(), candidate.SessionTicket)
+		if candidate.SessionToken != "" {
+			require.NotContains(t, err.Error(), candidate.SessionToken)
 		}
 	}
 }
@@ -370,7 +370,7 @@ func TestBuildMitmdumpArgsExtraCAWhitespaceOnlyOmitted(t *testing.T) {
 func TestBuildMitmdumpEnvHandsOffLiveAdmissionBundle(t *testing.T) {
 	cfg := &RevisionIPCConfig{
 		SocketPath:          "/run/opensandbox/revision/receiver.sock",
-		SessionTicket:       "0123456789abcdef0123456789abcdef",
+		SessionToken:        "0123456789abcdef0123456789abcdef",
 		ControlGeneration:   "control-a",
 		SubjectGeneration:   "subject-a",
 		MaxSnapshotBytes:    4096,
@@ -398,7 +398,7 @@ func TestBuildMitmdumpEnvHandsOffLiveAdmissionBundle(t *testing.T) {
 func TestRevisionIPCConfigRejectsInvalidLiveAdmission(t *testing.T) {
 	base := RevisionIPCConfig{
 		SocketPath:        "/run/opensandbox/revision/receiver.sock",
-		SessionTicket:     "0123456789abcdef0123456789abcdef",
+		SessionToken:      "0123456789abcdef0123456789abcdef",
 		ControlGeneration: "control-a",
 		SubjectGeneration: "subject-a",
 		MaxSnapshotBytes:  4096,
@@ -424,7 +424,7 @@ func TestRevisionIPCConfigRejectsInvalidLiveAdmission(t *testing.T) {
 func TestRevisionIPCConfigRejectsSslInsecureOnlyForLiveAdmission(t *testing.T) {
 	base := RevisionIPCConfig{
 		SocketPath:          "/run/opensandbox/revision/receiver.sock",
-		SessionTicket:       "0123456789abcdef0123456789abcdef",
+		SessionToken:        "0123456789abcdef0123456789abcdef",
 		ControlGeneration:   "control-a",
 		SubjectGeneration:   "subject-a",
 		MaxSnapshotBytes:    4096,
@@ -477,7 +477,7 @@ func TestStaticPassthroughControlledHandoff(t *testing.T) {
 func TestStaticPassthroughNonemptyHandoffAndChainedProxy(t *testing.T) {
 	frozen, err := mitmpassthrough.Parse(`["B.example.com","a.example.com"]`, true)
 	require.NoError(t, err)
-	cfg := RevisionIPCConfig{SocketPath: "/tmp/receiver.sock", SessionTicket: strings.Repeat("a", 32), ControlGeneration: "control", SubjectGeneration: "subject", MaxSnapshotBytes: 4096, LiveAdmission: true, TLSCapacity: 64, RequestCapacity: 256, DrainTimeoutSeconds: 30, StaticPassthrough: frozen}
+	cfg := RevisionIPCConfig{SocketPath: "/tmp/receiver.sock", SessionToken: strings.Repeat("a", 32), ControlGeneration: "control", SubjectGeneration: "subject", MaxSnapshotBytes: 4096, LiveAdmission: true, TLSCapacity: 64, RequestCapacity: 256, DrainTimeoutSeconds: 30, StaticPassthrough: frozen}
 	name := constants.EnvMitmproxyBypassHosts
 	for i := 0; i < 2; i++ {
 		env := buildMitmdumpEnv([]string{name + "=bad", name + "=bad-again"}, "/tmp", &cfg)

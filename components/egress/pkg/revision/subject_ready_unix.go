@@ -22,11 +22,11 @@ import (
 
 // CheckFreshSubjectSession authenticates a new child without allocating a
 // lifecycle sequence or inventing a probe subject. Call only before publication.
-func CheckFreshSubjectSession(ctx context.Context, socketPath, ticket, control string) error {
+func CheckFreshSubjectSession(ctx context.Context, socketPath, token, control string) error {
 	if !validSubjectString(control, 128) {
 		return ErrInvalidTransport
 	}
-	ipc, err := newSubjectIPCClient(socketPath, ticket)
+	ipc, err := newSubjectIPCClient(socketPath, token)
 	if err != nil {
 		return err
 	}

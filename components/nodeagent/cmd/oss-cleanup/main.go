@@ -85,15 +85,15 @@ func main() {
 		fatal(errors.New("apply and extend-data-plan require --confirm-target-drained to exactly match --target-id"))
 	}
 	accessKeyID := os.Getenv("OSS_ACCESS_KEY_ID")
-	accessKeySealed := os.Getenv("OSS_ACCESS_KEY_SECRET")
-	if accessKeyID == "" || accessKeySealed == "" {
+	accessKeySecret := os.Getenv("OSS_ACCESS_KEY_SECRET")
+	if accessKeyID == "" || accessKeySecret == "" {
 		fatal(errors.New("OSS credentials are required in the environment"))
 	}
 	opts := []aliyunoss.ClientOption{aliyunoss.Timeout(10, 30)}
-	if ticket := os.Getenv("OSS_SESSION_TOKEN"); ticket != "" {
-		opts = append(opts, aliyunoss.SecurityToken(ticket))
+	if token := os.Getenv("OSS_SESSION_TOKEN"); token != "" {
+		opts = append(opts, aliyunoss.SecurityToken(token))
 	}
-	client, err := aliyunoss.New(canonicalEndpoint, accessKeyID, accessKeySealed, opts...)
+	client, err := aliyunoss.New(canonicalEndpoint, accessKeyID, accessKeySecret, opts...)
 	if err != nil {
 		fatal(err)
 	}

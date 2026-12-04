@@ -54,14 +54,14 @@ var unauthenticatedPaths = map[string]struct{}{
 	"/ready": {},
 }
 
-func NewRouter(accessTicket string) *gin.Engine {
+func NewRouter(accessToken string) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
 	// The runtime-init gate runs before auth: pre-init business APIs answer
 	// a uniform 503 regardless of credentials, and the access-token check
 	// only sees requests that passed the gate.
-	r.Use(logMiddleware(), otelHTTPMetricsMiddleware(), runtimeInitGate(), accessTokenMiddleware(accessTicket), ProxyMiddleware())
+	r.Use(logMiddleware(), otelHTTPMetricsMiddleware(), runtimeInitGate(), accessTokenMiddleware(accessToken), ProxyMiddleware())
 
 	r.GET("/ping", controller.PingHandler)
 	r.POST(internalInitPath, withInit(func(c *controller.InitController) { c.Init() }))
@@ -209,7 +209,7 @@ func withInit(fn func(*controller.InitController)) gin.HandlerFunc {
 func parseEnvAccessTokenVerifier(raw string) ([32]byte, bool, bool) {
 	var zero [32]byte
 	trimmed := strings.TrimSpace(raw)
-	if !strings.HasPrefix(trimmed, binding.AccessTicketHashPrefix) {
+	if !strings.HasPrefix(trimmed, binding.AccessTokenHashPrefix) {
 		return zero, false, true
 	}
 	parts := strings.Split(trimmed, ":")
@@ -217,7 +217,7 @@ func parseEnvAccessTokenVerifier(raw string) ([32]byte, bool, bool) {
 		log.Error("execd auth: malformed sha256 EXECD_ACCESS_TOKEN format; failing closed")
 		return zero, true, false
 	}
-	digest, err := binding.ParseAccessTokenHash(binding.AccessTicketHashPrefix + parts[len(parts)-1])
+	digest, err := binding.ParseAccessTokenHash(binding.AccessTokenHashPrefix + parts[len(parts)-1])
 	if err != nil {
 		log.Error("execd auth: invalid sha256 EXECD_ACCESS_TOKEN digest (%v); failing closed", err)
 		return zero, true, false
@@ -236,8 +236,8 @@ func parseEnvAccessTokenVerifier(raw string) ([32]byte, bool, bool) {
 // mode), requests pass without credentials so the initial /internal/init can
 // bind a token hash (or stay unauthenticated for legacy compatibility).
 // Only /ping and /ready are unconditionally reachable without credentials.
-func accessTokenMiddleware(legacyTicket string) gin.HandlerFunc {
-	expectedHash, isHashed, hashValid := parseEnvAccessTokenVerifier(legacyTicket)
+func accessTokenMiddleware(legacyToken string) gin.HandlerFunc {
+	expectedHash, isHashed, hashValid := parseEnvAccessTokenVerifier(legacyToken)
 
 	return func(ctx *gin.Context) {
 		fullPath := ctx.FullPath()
@@ -257,7 +257,7 @@ func accessTokenMiddleware(legacyTicket string) gin.HandlerFunc {
 		}
 
 		currentBinding := binding.Current()
-		if !verifyAccessToken(currentBinding, presented, legacyTicket, expectedHash, isHashed, hashValid) {
+		if !verifyAccessToken(currentBinding, presented, legacyToken, expectedHash, isHashed, hashValid) {
 			abortUnauthorized(ctx)
 			return
 		}
@@ -268,7 +268,7 @@ func accessTokenMiddleware(legacyTicket string) gin.HandlerFunc {
 	}
 }
 
-func verifyAccessToken(currentBinding *binding.RuntimeBinding, presented, legacyTicket string, expectedHash [32]byte, isHashed, hashValid bool) bool {
+func verifyAccessToken(currentBinding *binding.RuntimeBinding, presented, legacyToken string, expectedHash [32]byte, isHashed, hashValid bool) bool {
 	if currentBinding != nil && currentBinding.HasAccessToken {
 		return presented != "" && currentBinding.VerifyAccessToken(presented)
 	}
@@ -279,20 +279,20 @@ func verifyAccessToken(currentBinding *binding.RuntimeBinding, presented, legacy
 		digest := sha256.Sum256([]byte(presented))
 		return hmac.Equal(digest[:], expectedHash[:])
 	}
-	if legacyTicket == "" {
+	if legacyToken == "" {
 		return true
 	}
-	return presented != "" && subtle.ConstantTimeCompare([]byte(presented), []byte(legacyTicket)) == 1
+	return presented != "" && subtle.ConstantTimeCompare([]byte(presented), []byte(legacyToken)) == 1
 }
 
 // requestAccessToken selects the existing API-token header or, for PTY
 // WebSocket upgrades only, a browser credential from the subprotocol list.
 func requestAccessToken(ctx *gin.Context) (string, bool) {
 	r := ctx.Request
-	ticket := ""
+	token := ""
 	if r.Method == http.MethodGet && ctx.FullPath() == "/pty/:sessionId/ws" && websocket.IsWebSocketUpgrade(r) {
 		var valid bool
-		ticket, valid = ptyWebSocketAccessToken(r)
+		token, valid = ptyWebSocketAccessToken(r)
 		if !valid {
 			return "", false
 		}
@@ -302,7 +302,7 @@ func requestAccessToken(ctx *gin.Context) (string, bool) {
 	if _, present := r.Header[http.CanonicalHeaderKey(model.ApiAccessTicketHeader)]; present {
 		return r.Header.Get(model.ApiAccessTicketHeader), true
 	}
-	return ticket, true
+	return token, true
 }
 
 func abortUnauthorized(ctx *gin.Context) {

@@ -94,7 +94,7 @@ func subjectAddonLauncher(t *testing.T, owner *fastSandboxSubjectLaunchOwner) (f
 		require.Nil(t, cfg.RevisionIPC)
 		require.Contains(t, cfg.ScriptPaths, mitmproxy.SubjectRevisionScriptPath)
 		require.NoError(t, json.NewEncoder(in).Encode(map[string]any{
-			"MODE": "subject-v2", "SOCKET": h.SocketPath, "TOKEN": h.SessionTicket, "CONTROL_GENERATION": h.ControlGeneration,
+			"MODE": "subject-v2", "SOCKET": h.SocketPath, "TOKEN": h.SessionToken, "CONTROL_GENERATION": h.ControlGeneration,
 			"MAX_SUBJECTS": h.MaxSubjects, "MAX_SNAPSHOT_BYTES": h.MaxSnapshotBytes, "RETAINED_PAYLOAD_BUDGET": h.RetainedPayloadBudget,
 		}))
 		decoder := json.NewDecoder(out)
@@ -138,12 +138,12 @@ func TestFastSandboxSubjectAddonRestartIntegration(t *testing.T) {
 	receipt, err := session.client.Register(ctx, target)
 	require.NoError(t, err)
 	require.Equal(t, "registered", receipt.Result.Outcome)
-	transport, err := revision.NewSubjectUnixTransport(first.SocketPath, first.SessionTicket, first.ControlGeneration, target, first.MaxSnapshotBytes)
+	transport, err := revision.NewSubjectUnixTransport(first.SocketPath, first.SessionToken, first.ControlGeneration, target, first.MaxSnapshotBytes)
 	require.NoError(t, err)
 	active, err := transport.Readback(ctx)
 	require.NoError(t, err)
 	require.Nil(t, active, "Register must remain known/uninstalled")
-	require.ErrorIs(t, revision.CheckFreshSubjectSession(ctx, first.SocketPath, first.SessionTicket, first.ControlGeneration), revision.ErrIndeterminate)
+	require.ErrorIs(t, revision.CheckFreshSubjectSession(ctx, first.SocketPath, first.SessionToken, first.ControlGeneration), revision.ErrIndeterminate)
 	oldRunning, oldGen := m.running, m.currentGen
 	o.stop(oldRunning) // reaped before the same seam used by the restart watcher
 	m.closeRevisionSession(oldGen)
@@ -154,17 +154,17 @@ func TestFastSandboxSubjectAddonRestartIntegration(t *testing.T) {
 	require.Len(t, *configs, 2)
 	second := (*configs)[1].SubjectRevisionIPC
 	require.NotEqual(t, first.ControlGeneration, second.ControlGeneration)
-	require.NotEqual(t, first.SessionTicket, second.SessionTicket)
+	require.NotEqual(t, first.SessionToken, second.SessionToken)
 	require.NotEqual(t, first.SocketPath, second.SocketPath)
 	receipt, err = o.sessions[m.running].client.Register(ctx, target)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), receipt.LifecycleSequence, "restart must have a new sequence owner")
-	probe := &subjectIPCChild{socket: second.SocketPath, ticket: second.SessionTicket}
+	probe := &subjectIPCChild{socket: second.SocketPath, token: second.SessionToken}
 	raw, _ := json.Marshal(map[string]any{"controlGeneration": first.ControlGeneration, "lifecycleSequence": 2, "target": target})
-	status, body := probe.response(t, "/v2/subjects/register", raw, second.SessionTicket, false)
+	status, body := probe.response(t, "/v2/subjects/register", raw, second.SessionToken, false)
 	require.Equal(t, 409, status)
 	require.JSONEq(t, `{"error":"control_generation_mismatch"}`, string(body))
-	require.Equal(t, 401, probe.post(t, "/v2/subjects/register", raw, first.SessionTicket, false))
+	require.Equal(t, 401, probe.post(t, "/v2/subjects/register", raw, first.SessionToken, false))
 	m.closeRevisionSession(oldGen) // stale cleanup cannot remove the current session
 	require.Len(t, o.sessions, 1)
 	m.shutdown(time.Second)
@@ -260,7 +260,7 @@ func TestFastSandboxSubjectRestartPrePublishExit(t *testing.T) {
 			}
 			deps.listen = func(context.Context, string, time.Duration) error {
 				h := (*configs)[len(*configs)-1].SubjectRevisionIPC
-				require.NoError(t, revision.CheckFreshSubjectSession(ctx, h.SocketPath, h.SessionTicket, h.ControlGeneration))
+				require.NoError(t, revision.CheckFreshSubjectSession(ctx, h.SocketPath, h.SessionToken, h.ControlGeneration))
 				if len(*configs) <= 3 {
 					if stopping {
 						m.claimForShutdown()

@@ -30,7 +30,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testSessionTicket = "0123456789abcdef0123456789abcdef"
+const testSessionToken = "0123456789abcdef0123456789abcdef"
 
 type testEnvelope struct {
 	Revision Identity `json:"revision"`
@@ -84,7 +84,7 @@ func TestUnixTransportRoundTripContract(t *testing.T) {
 	payload := []byte(`{"revision":2,"secret":"never-log-me"}`)
 	var active *Identity
 	path := startUnixHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, "Bearer "+testSessionTicket, r.Header.Get("Authorization"))
+		require.Equal(t, "Bearer "+testSessionToken, r.Header.Get("Authorization"))
 		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		require.Equal(t, "close", r.Header.Get("Connection"))
 		switch r.URL.Path {
@@ -109,10 +109,10 @@ func TestUnixTransportRoundTripContract(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	}))
-	transport, err := NewUnixTransport(path, testSessionTicket, 1024)
+	transport, err := NewUnixTransport(path, testSessionToken, 1024)
 	require.NoError(t, err)
-	require.NotContains(t, fmt.Sprintf("%+v", transport), testSessionTicket)
-	require.NotContains(t, fmt.Sprintf("%#v", transport), testSessionTicket)
+	require.NotContains(t, fmt.Sprintf("%+v", transport), testSessionToken)
+	require.NotContains(t, fmt.Sprintf("%#v", transport), testSessionToken)
 	readback, err := transport.Readback(context.Background())
 	require.NoError(t, err)
 	require.Nil(t, readback)
@@ -140,7 +140,7 @@ func TestUnixTransportEncodesZeroLengthPayloadAsBase64String(t *testing.T) {
 		identity := testIdentity()
 		writeTestAck(t, w, &identity)
 	}))
-	transport, err := NewUnixTransport(path, testSessionTicket, 1)
+	transport, err := NewUnixTransport(path, testSessionToken, 1)
 	require.NoError(t, err)
 	_, err = transport.Prepare(context.Background(), testIdentity(), nil)
 	require.NoError(t, err)
@@ -154,7 +154,7 @@ func TestUnixTransportDoesNotFollowRedirects(t *testing.T) {
 		w.Header().Set("Location", "http://revision-ipc/replayed")
 		w.WriteHeader(http.StatusTemporaryRedirect)
 	}))
-	transport, err := NewUnixTransport(path, testSessionTicket, 1024)
+	transport, err := NewUnixTransport(path, testSessionToken, 1024)
 	require.NoError(t, err)
 	_, err = transport.Readback(context.Background())
 	require.ErrorIs(t, err, ErrTransportRejected)
@@ -165,7 +165,7 @@ func TestUnixTransportRequiresRevisionForCommandAcknowledgement(t *testing.T) {
 	path := startUnixHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeTestAck(t, w, nil)
 	}))
-	transport, err := NewUnixTransport(path, testSessionTicket, 1024)
+	transport, err := NewUnixTransport(path, testSessionToken, 1024)
 	require.NoError(t, err)
 	_, err = transport.Commit(context.Background(), testIdentity())
 	require.ErrorIs(t, err, ErrInvalidTransportResponse)
@@ -194,7 +194,7 @@ func TestUnixTransportRejectsUntrustedResponsesWithoutLeakingBody(t *testing.T) 
 				w.WriteHeader(tc.status)
 				_, _ = io.WriteString(w, tc.body)
 			}))
-			transport, err := NewUnixTransport(path, testSessionTicket, 1024)
+			transport, err := NewUnixTransport(path, testSessionToken, 1024)
 			require.NoError(t, err)
 			_, err = transport.Readback(context.Background())
 			require.Error(t, err)
@@ -206,20 +206,20 @@ func TestUnixTransportRejectsUntrustedResponsesWithoutLeakingBody(t *testing.T) 
 func TestUnixTransportValidatesConfigurationAndRequests(t *testing.T) {
 	identity := testIdentity()
 	for _, tc := range []struct {
-		path, ticket string
-		limit        int
+		path, token string
+		limit       int
 	}{
-		{"relative.sock", testSessionTicket, 1},
+		{"relative.sock", testSessionToken, 1},
 		{"/tmp/socket", "short", 1},
-		{"/tmp/socket", testSessionTicket, 0},
+		{"/tmp/socket", testSessionToken, 0},
 	} {
-		_, err := NewUnixTransport(tc.path, tc.ticket, tc.limit)
+		_, err := NewUnixTransport(tc.path, tc.token, tc.limit)
 		require.ErrorIs(t, err, ErrInvalidTransport)
 	}
 	path := startUnixHTTPServer(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Fatal("invalid request reached transport")
 	}))
-	transport, err := NewUnixTransport(path, testSessionTicket, 3)
+	transport, err := NewUnixTransport(path, testSessionToken, 3)
 	require.NoError(t, err)
 	_, err = transport.Prepare(context.Background(), identity, []byte("four"))
 	require.ErrorIs(t, err, ErrInvalidTransport)
@@ -240,7 +240,7 @@ func TestUnixTransportValidatesConfigurationAndRequests(t *testing.T) {
 }
 
 func TestUnixTransportChecksCancellationBeforeEncoding(t *testing.T) {
-	transport, err := NewUnixTransport("/tmp/not-used.sock", testSessionTicket, 1)
+	transport, err := NewUnixTransport("/tmp/not-used.sock", testSessionToken, 1)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

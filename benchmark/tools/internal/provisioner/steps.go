@@ -50,7 +50,7 @@ const (
 	StepControllerCIDR = "controller-cidr"
 	StepOTelWiring     = "otel-wiring"
 	StepWaitReady      = "wait-ready"
-	StepPullSealeds    = "pull-secrets"
+	StepPullSecrets    = "pull-secrets"
 	StepOverlayBDAuth  = "overlaybd-creds"
 	StepTemplate       = "template"
 	StepPool           = "pool"
@@ -74,7 +74,7 @@ type upEnv struct {
 	systemNS    string
 	resourceNS  string
 	benchNS     string
-	pullSealeds []string
+	pullSecrets []string
 }
 
 type upStepDef struct {
@@ -144,12 +144,12 @@ var upSteps = []upStepDef{
 	{StepWaitReady, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
 		return p.waitForStackReady(ctx, e.rc, e.prof, e.systemNS)
 	}},
-	{StepPullSealeds, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
-		pullSealeds, err := p.ensureDataplaneImagePullSecrets(ctx, e.rc, e.prof, e.resourceNS, e.benchNS)
+	{StepPullSecrets, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
+		pullSecrets, err := p.ensureDataplaneImagePullSecrets(ctx, e.rc, e.prof, e.resourceNS, e.benchNS)
 		if err != nil {
 			return err
 		}
-		e.pullSealeds = pullSealeds
+		e.pullSecrets = pullSecrets
 		return nil
 	}},
 	{StepOverlayBDAuth, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
@@ -159,17 +159,17 @@ var upSteps = []upStepDef{
 		return p.ensureGoldenTemplate(ctx, e.rc, e.prof, e.systemNS, e.resourceNS, e.benchNS)
 	}},
 	{StepPool, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
-		pullSealeds := e.pullSealeds
-		if pullSealeds == nil {
+		pullSecrets := e.pullSecrets
+		if pullSecrets == nil {
 			// `--only pool` / `--skip pull-secrets` must not upsert the pool without the
 			// dataplane pull secrets the full pipeline would have attached.
 			var err error
-			pullSealeds, err = p.resolveDataplaneImagePullSecrets(ctx, e.rc.kube, e.prof, e.resourceNS, e.benchNS)
+			pullSecrets, err = p.resolveDataplaneImagePullSecrets(ctx, e.rc.kube, e.prof, e.resourceNS, e.benchNS)
 			if err != nil {
 				return err
 			}
 		}
-		return p.ensureResourceAwarePool(ctx, e.rc, e.prof, e.resourceNS, pullSealeds)
+		return p.ensureResourceAwarePool(ctx, e.rc, e.prof, e.resourceNS, pullSecrets)
 	}},
 }
 
@@ -566,7 +566,7 @@ const redactedValue = "***redacted***"
 // are credentials rather than configuration: `password`, `apiKey`, `redisDSN`, `clientSecret`.
 // Keys that merely name a Secret (existingSecret, publishSecretRef) are redacted too when they
 // end in "secret"; over-redacting a name is harmless, under-redacting a credential is not.
-var sealedKeySuffixes = []string{"password", "passwd", "token", "apikey", "privatekey", "secretkey", "clientsecret", "credentials", "dsn", "secret"}
+var secretKeySuffixes = []string{"password", "passwd", "token", "apikey", "privatekey", "secretkey", "clientsecret", "credentials", "dsn", "secret"}
 
 func isSecretKey(key string) bool {
 	normalized := strings.Map(func(r rune) rune {
@@ -578,7 +578,7 @@ func isSecretKey(key string) bool {
 	if normalized == "secret" {
 		return true
 	}
-	for _, suffix := range sealedKeySuffixes {
+	for _, suffix := range secretKeySuffixes {
 		if strings.HasSuffix(normalized, suffix) {
 			return true
 		}

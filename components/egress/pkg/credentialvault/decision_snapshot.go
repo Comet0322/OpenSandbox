@@ -141,8 +141,8 @@ func validRenderedBinding(binding *ActiveBinding, redactions map[string]struct{}
 		// Marker binding: no rendered material, so no redaction coverage.
 		// Canonical form keeps explicit empty arrays; the marker plus any
 		// rendered content is non-canonical and rejected.
-		badge := binding.Exchange.Badge
-		if badge == "" || badge != strings.TrimSpace(badge) {
+		credential := binding.Exchange.Credential
+		if credential == "" || credential != strings.TrimSpace(credential) {
 			return false
 		}
 		if digest := binding.Exchange.BodyDigest; digest != "" && digest != "sha256" {

@@ -81,11 +81,11 @@ type SandboxSnapshotReconciler struct {
 	SnapshotImageURITemplate *template.Template
 
 	// SnapshotPushSecret is the K8s Secret name for pushing to registry (from Controller Manager startup params)
-	SnapshotPushSealed string
+	SnapshotPushSecret string
 
 	// ImageCommitterPullSecret is the K8s Secret name used to pull the image-committer image in commit Jobs.
 	// Required when imageCommitterImage lives in a private registry.
-	ImageCommitterPullSealed string
+	ImageCommitterPullSecret string
 
 	// ImageCommitterPodTemplate overlays operator-controlled commit Job Pod settings.
 	ImageCommitterPodTemplate *corev1.PodTemplateSpec

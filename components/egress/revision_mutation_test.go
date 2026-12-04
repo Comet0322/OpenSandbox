@@ -197,7 +197,7 @@ func TestRevisionVaultMutationTerminalFailureDisposesExactChildBeforeDiscard(t *
 
 func TestRevisionVaultMutationNonemptyCreatePatchDeleteRecreate(t *testing.T) {
 	s, m, session := mutationFixture(t)
-	request := credentialvault.CreateRequest{Credentials: []credentialvault.Credential{{Name: "token", Source: []byte(`{"type":"inline","value":"private-original"}`)}}, Bindings: []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{"/v1/*"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Badge: "token"}}}}
+	request := credentialvault.CreateRequest{Credentials: []credentialvault.Credential{{Name: "token", Source: []byte(`{"type":"inline","value":"private-original"}`)}}, Bindings: []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{"/v1/*"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Credential: "token"}}}}
 	pol, err := policy.ParsePolicy(`{"defaultAction":"allow"}`)
 	require.NoError(t, err)
 	setMutationFixturePolicy(t, s, pol)

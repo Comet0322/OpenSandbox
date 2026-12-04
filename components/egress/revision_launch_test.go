@@ -36,7 +36,7 @@ func TestRevisionLaunchBootstrapsBeforeReturning(t *testing.T) {
 	session := &fakeRevisionProcessSession{
 		config: &mitmproxy.RevisionIPCConfig{
 			SocketPath:        "/run/opensandbox/revision/session.sock",
-			SessionTicket:     "abcdefghijklmnopqrstuvwxyz012345",
+			SessionToken:      "abcdefghijklmnopqrstuvwxyz012345",
 			ControlGeneration: "control-a",
 			SubjectGeneration: "subject-a",
 			MaxSnapshotBytes:  4096,
@@ -349,7 +349,7 @@ func (s *fakeRevisionProcessSession) Close() error {
 func validFakeRevisionIPCConfig() *mitmproxy.RevisionIPCConfig {
 	return &mitmproxy.RevisionIPCConfig{
 		SocketPath:        "/run/opensandbox/revision/session.sock",
-		SessionTicket:     "abcdefghijklmnopqrstuvwxyz012345",
+		SessionToken:      "abcdefghijklmnopqrstuvwxyz012345",
 		ControlGeneration: "control-a",
 		SubjectGeneration: "subject-a",
 		MaxSnapshotBytes:  4096,

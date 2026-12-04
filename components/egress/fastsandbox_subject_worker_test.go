@@ -49,7 +49,7 @@ func lifecycleTarget(t *testing.T, uid, runtimeID, attachmentID string) revision
 
 func waitSubjectKnown(t *testing.T, h *mitmproxy.SubjectRevisionIPCConfig, target revision.SubjectTarget, known bool) {
 	t.Helper()
-	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, target, h.MaxSnapshotBytes)
+	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, target, h.MaxSnapshotBytes)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
@@ -64,10 +64,10 @@ func waitSubjectKnown(t *testing.T, h *mitmproxy.SubjectRevisionIPCConfig, targe
 
 func waitLifecycleIdle(t *testing.T, s *fastSandboxPolicyServer, h *mitmproxy.SubjectRevisionIPCConfig, sequence int64) {
 	t.Helper()
-	probe := &subjectIPCChild{socket: h.SocketPath, ticket: h.SessionTicket}
+	probe := &subjectIPCChild{socket: h.SocketPath, token: h.SessionToken}
 	raw, _ := json.Marshal(map[string]string{"controlGeneration": h.ControlGeneration})
 	require.Eventually(t, func() bool {
-		_, body := probe.response(t, "/v2/subjects/lifecycle-status", raw, h.SessionTicket, false)
+		_, body := probe.response(t, "/v2/subjects/lifecycle-status", raw, h.SessionToken, false)
 		var response struct {
 			LastSequence int64 `json:"lastSequence"`
 		}
@@ -380,7 +380,7 @@ func testSubjectDrainSlowIPC(t *testing.T, beforeConsume bool) {
 	defer o.stop(child)
 	h := (*configs)[0].SubjectRevisionIPC
 	fault, path := startLifecycleFaultProxy(t, h, beforeConsume)
-	client, err := revision.NewSubjectLifecycleClient(path, h.SessionTicket, h.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(path, h.SessionToken, h.ControlGeneration)
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	defer func() { s.subjectDrain.cancel(); <-s.subjectDrain.done }()
@@ -464,7 +464,7 @@ func TestFastSandboxSubjectDrainStalePendingReportsIPCUnavailable(t *testing.T) 
 			defer o.stop(child)
 			h := (*configs)[0].SubjectRevisionIPC
 			fault, path := startLifecycleFaultProxy(t, h, beforeConsume)
-			client, err := revision.NewSubjectLifecycleClient(path, h.SessionTicket, h.ControlGeneration)
+			client, err := revision.NewSubjectLifecycleClient(path, h.SessionToken, h.ControlGeneration)
 			require.NoError(t, err)
 			s.startSubjectDrain()
 			defer func() { s.subjectDrain.cancel(); <-s.subjectDrain.done }()
@@ -520,7 +520,7 @@ func TestFastSandboxSubjectDrainShutdownIsNotIPCOutage(t *testing.T) {
 	defer o.stop(child)
 	h := (*configs)[0].SubjectRevisionIPC
 	fault, path := startLifecycleFaultProxy(t, h, true)
-	client, err := revision.NewSubjectLifecycleClient(path, h.SessionTicket, h.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(path, h.SessionToken, h.ControlGeneration)
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	// A deadline far longer than this test: only shutdown cancels the
@@ -613,7 +613,7 @@ func TestFastSandboxSubjectDrainReplacePending(t *testing.T) {
 	defer o.stop(firstChild)
 	first := (*configs)[0].SubjectRevisionIPC
 	fault, path := startLifecycleFaultProxy(t, first, false)
-	oldClient, err := revision.NewSubjectLifecycleClient(path, first.SessionTicket, first.ControlGeneration)
+	oldClient, err := revision.NewSubjectLifecycleClient(path, first.SessionToken, first.ControlGeneration)
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	defer func() { s.subjectDrain.cancel(); <-s.subjectDrain.done }()
@@ -651,7 +651,7 @@ func TestFastSandboxSubjectDrainFailureReceiptsAreNotRetried(t *testing.T) {
 			path := filepath.Join(o.cfg.parent, "peer.sock")
 			listener, err := net.Listen("unix", path)
 			require.NoError(t, err)
-			ticket, err := revision.NewSessionToken()
+			token, err := revision.NewSessionToken()
 			require.NoError(t, err)
 			var mu sync.Mutex
 			var targets []revision.SubjectTarget
@@ -668,7 +668,7 @@ func TestFastSandboxSubjectDrainFailureReceiptsAreNotRetried(t *testing.T) {
 					require.NoError(t, json.NewEncoder(w).Encode(command))
 					return
 				}
-				require.Equal(t, "Bearer "+ticket, r.Header.Get("Authorization"))
+				require.Equal(t, "Bearer "+token, r.Header.Get("Authorization"))
 				if strings.HasSuffix(r.URL.Path, "lifecycle-status") {
 					raw, _ := json.Marshal(receipt)
 					_, _ = w.Write([]byte(strings.Replace(string(raw), `"lifecycleSequence":`, `"lastSequence":`, 1)))
@@ -697,11 +697,11 @@ func TestFastSandboxSubjectDrainFailureReceiptsAreNotRetried(t *testing.T) {
 			})}
 			go func() { _ = server.Serve(listener) }()
 			defer server.Close()
-			client, err := revision.NewSubjectLifecycleClient(path, ticket, "control-test")
+			client, err := revision.NewSubjectLifecycleClient(path, token, "control-test")
 			require.NoError(t, err)
 			s.startSubjectDrain()
 			defer func() { s.subjectDrain.cancel(); <-s.subjectDrain.done }()
-			s.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{SocketPath: path, SessionTicket: ticket, ControlGeneration: "control-test", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize})
+			s.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{SocketPath: path, SessionToken: token, ControlGeneration: "control-test", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize})
 			require.Equal(t, 200, doAction(t, s, bindBody(t, testUID, testIP, testFenceR, testFenceA, 1, nil)).Code)
 			require.Eventually(t, func() bool { return len(s.subjectLifecycleDegraded()) == 1 }, time.Second, 10*time.Millisecond)
 			require.Equal(t, []string{outcome}, s.subjectLifecycleDegraded())
@@ -741,7 +741,7 @@ func latestSubjectSnapshot(t *testing.T, s *fastSandboxPolicyServer, uid string)
 
 func waitSubjectInstalled(t *testing.T, h *mitmproxy.SubjectRevisionIPCConfig, target revision.SubjectTarget, frozen *fastSandboxSubjectSnapshot) revision.Identity {
 	t.Helper()
-	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, target, h.MaxSnapshotBytes)
+	transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, target, h.MaxSnapshotBytes)
 	require.NoError(t, err)
 	digest := sha256.Sum256(frozen.payload)
 	var active *revision.Identity
@@ -1034,7 +1034,7 @@ func snapshotFaultHarness(t *testing.T, outcome, operation string) (*fastSandbox
 	_ = child
 	h := (*configs)[0].SubjectRevisionIPC
 	fault, proxy := startSnapshotFault(t, h, outcome, operation)
-	client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionTicket, proxy.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionToken, proxy.ControlGeneration)
 	require.NoError(t, err)
 	s.startSubjectDrain()
 	s.mu.Lock()
@@ -1600,7 +1600,7 @@ func TestFastSandboxSubjectSnapshotRegisterCapacityRecovery(t *testing.T) {
 			// Preserve the receiver's final identity even when the installation
 			// assertion fails on the baseline (known target, active identity nil).
 			t.Cleanup(func() {
-				transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, target, h.MaxSnapshotBytes)
+				transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, target, h.MaxSnapshotBytes)
 				require.NoError(t, err)
 				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 				defer cancel()

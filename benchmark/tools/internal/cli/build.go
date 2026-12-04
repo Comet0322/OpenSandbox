@@ -44,8 +44,8 @@ func (a *App) newBuildCmd() *cobra.Command {
 		componentsFlag   string
 		osbDir           string
 		fsbDir           string
-		registrySealed   string
-		registrySealedNS string
+		registrySecret   string
+		registrySecretNS string
 		buildkitImage    string
 		cacheHostPath    string
 		cacheMemory      bool
@@ -62,7 +62,7 @@ func (a *App) newBuildCmd() *cobra.Command {
 		writeValues      string
 		baseValues       string
 		tolerationSpecs  []string
-		imagePullSealeds []string
+		imagePullSecrets []string
 		asJSON           bool
 	)
 
@@ -173,8 +173,8 @@ Prerequisites:
 				Components:              selected,
 				OpenSandboxDir:          osbDir,
 				FastSandboxDir:          fsbDir,
-				RegistrySealedName:      registrySealed,
-				RegistrySealedNamespace: registrySealedNS,
+				RegistrySecretName:      registrySecret,
+				RegistrySecretNamespace: registrySecretNS,
 				BuildKitImage:           buildkitImage,
 				CacheHostPath:           cacheHostPath,
 				CacheMemory:             cacheMemory,
@@ -216,9 +216,9 @@ Prerequisites:
 						return err
 					}
 				}
-				pullSealeds := imagePullSealeds
-				if len(pullSealeds) == 0 && manifest.RegistrySealed != "" {
-					pullSealeds = []string{manifest.RegistrySealed}
+				pullSecrets := imagePullSecrets
+				if len(pullSecrets) == 0 && manifest.RegistrySecret != "" {
+					pullSecrets = []string{manifest.RegistrySecret}
 				}
 				overrides := builder.BuildHelmOverridesWithOptions(
 					manifest.Registry,
@@ -226,7 +226,7 @@ Prerequisites:
 					manifest.Tag,
 					manifest.Images,
 					builder.HelmOverrideOptions{
-						ImagePullSealeds:     pullSealeds,
+						ImagePullSecrets:     pullSecrets,
 						BaseServerConfigToml: baseConfigToml,
 					},
 				)
@@ -267,8 +267,8 @@ Prerequisites:
 	cmd.Flags().StringVar(&componentsFlag, "components", "all", "Comma-separated components or groups: all, opensandbox, fast-sandbox, or individual component names")
 	cmd.Flags().StringVar(&osbDir, "opensandbox-dir", "", "Path to OpenSandbox source repository (auto-detected from cwd when omitted)")
 	cmd.Flags().StringVar(&fsbDir, "fast-sandbox-dir", "", "Path to fast-sandbox source repository (auto-detected from ../fast-sandbox or .fast-sandbox/src when omitted)")
-	cmd.Flags().StringVar(&registrySealed, "registry-secret", builder.DefaultRegistryAuthName, "Existing Kubernetes dockerconfigjson secret used for ACR authentication")
-	cmd.Flags().StringVar(&registrySealedNS, "registry-secret-namespace", "", "Namespace of --registry-secret (auto-searches build namespace, opensandbox-system, opensandbox-dataplane, default)")
+	cmd.Flags().StringVar(&registrySecret, "registry-secret", builder.DefaultRegistryAuthName, "Existing Kubernetes dockerconfigjson secret used for ACR authentication")
+	cmd.Flags().StringVar(&registrySecretNS, "registry-secret-namespace", "", "Namespace of --registry-secret (auto-searches build namespace, opensandbox-system, opensandbox-dataplane, default)")
 	cmd.Flags().StringVar(&buildkitImage, "buildkit-image", builder.DefaultBuildKitImage, "BuildKit container image run inside the cluster")
 	cmd.Flags().StringVar(&cacheHostPath, "cache-host-path", "", "Optional node hostPath mounted at /var/lib/buildkit for cross-run BuildKit layer cache")
 	cmd.Flags().BoolVar(&cacheMemory, "cache-memory", false, "Back /var/lib/buildkit with an in-memory EmptyDir (tmpfs) to avoid node DiskPressure evictions (mutually exclusive with --cache-host-path)")
@@ -285,7 +285,7 @@ Prerequisites:
 	cmd.Flags().StringVar(&writeValues, "write-values", "", "Optional file path to write Helm values override YAML for built images")
 	cmd.Flags().StringVar(&baseValues, "base-values", "", "Optional existing Helm values YAML whose opensandbox-server.configToml is patched in-place with built execd/egress images for --write-values")
 	cmd.Flags().StringArrayVar(&tolerationSpecs, "toleration", nil, "Repeatable BuildKit pod toleration (key=value:Effect, key:Effect, key, or :Effect)")
-	cmd.Flags().StringArrayVar(&imagePullSealeds, "image-pull-secret", nil, "Repeatable imagePullSecrets name to emit in --write-values (defaults to --registry-secret for authenticated pushes)")
+	cmd.Flags().StringArrayVar(&imagePullSecrets, "image-pull-secret", nil, "Repeatable imagePullSecrets name to emit in --write-values (defaults to --registry-secret for authenticated pushes)")
 
 	return cmd
 }

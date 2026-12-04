@@ -168,7 +168,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_DB: opensandbox
-          POSTGRES_PASSWORD: pg-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
@@ -177,7 +177,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      OPENSANDBOX_TEST_POSTGRESQL_DSN: postgresql://postgres:pg-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/opensandbox
+      OPENSANDBOX_TEST_POSTGRESQL_DSN: postgresql://postgres:postgres@127.0.0.1:5432/opensandbox
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

@@ -207,7 +207,7 @@ func TestFastSandboxCredentialBoundVaultWriteACK(t *testing.T) {
 			}
 			fault, proxy := startSnapshotFaultForUID(t, h, uid, outcome, "vault-write")
 			proxy.TLSAdmission = true
-			client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionTicket, proxy.ControlGeneration)
+			client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionToken, proxy.ControlGeneration)
 			require.NoError(t, err)
 			readinessDrain(t, s)
 			s.policyCommitMu.Lock()
@@ -260,7 +260,7 @@ func TestFastSandboxSubjectSnapshotMutationActivation(t *testing.T) {
 	// Activation has the same digest, but still passes through the producer.
 	frozen := latestSubjectSnapshot(t, s, testUID)
 	require.Eventually(t, func() bool {
-		transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionTicket, h.ControlGeneration, lifecycleTarget(t, testUID, testFenceR, testFenceA), h.MaxSnapshotBytes)
+		transport, err := revision.NewSubjectUnixTransport(h.SocketPath, h.SessionToken, h.ControlGeneration, lifecycleTarget(t, testUID, testFenceR, testFenceA), h.MaxSnapshotBytes)
 		require.NoError(t, err)
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
@@ -559,7 +559,7 @@ func TestFastSandboxSubjectSnapshotMutationHTTPDifferential(t *testing.T) {
 				} else if mode == "rejected" {
 					h := attachMutationReceiver(t, s)
 					_, proxy := startSnapshotFault(t, h, "revision_rejected", "prepare")
-					client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionTicket, proxy.ControlGeneration)
+					client, err := revision.NewSubjectLifecycleClient(proxy.SocketPath, proxy.SessionToken, proxy.ControlGeneration)
 					require.NoError(t, err)
 					s.publishSubjectClient(client, proxy)
 				}

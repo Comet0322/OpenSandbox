@@ -47,7 +47,7 @@ const streamResponseHeaderTimeout = 30 * time.Second
 // Client is the base HTTP client shared by LifecycleClient and EgressClient.
 type Client struct {
 	baseURL    string
-	apilock    string
+	apiKey     string
 	authHeader string
 	httpClient *http.Client
 	timeout    *time.Duration // stored separately, applied after all options
@@ -71,7 +71,7 @@ func (c *Client) cloneWithBaseURL(baseURL string) *Client {
 	// Streaming state contains sync.Once and must never be copied from a live client.
 	cloned := &Client{
 		baseURL:    baseURL,
-		apilock:    c.apilock,
+		apiKey:     c.apiKey,
 		authHeader: c.authHeader,
 		httpClient: c.httpClient,
 		timeout:    c.timeout,
@@ -218,10 +218,10 @@ func WithAuthHeader(header string) Option {
 // NewClient creates a new base Client. The authHeader parameter specifies
 // which HTTP header carries the API key (e.g. "OPEN-SANDBOX-API-KEY" for
 // lifecycle, "OPENSANDBOX-EGRESS-AUTH" for egress).
-func NewClient(baseURL, apilock, authHeader string, opts ...Option) *Client {
+func NewClient(baseURL, apiKey, authHeader string, opts ...Option) *Client {
 	c := &Client{
 		baseURL:    baseURL,
-		apilock:    apilock,
+		apiKey:     apiKey,
 		authHeader: authHeader,
 		httpClient: &http.Client{
 			Timeout:   defaultTimeout,
@@ -427,8 +427,8 @@ func (c *Client) doRequestOnce(ctx context.Context, method, path string, body an
 	}
 	// A caller-supplied auth header entry (any casing, including empty)
 	// takes precedence over the configured API key.
-	if c.apilock != "" && !hasHeaderName(req.Header, c.authHeader) {
-		req.Header.Set(c.authHeader, c.apilock)
+	if c.apiKey != "" && !hasHeaderName(req.Header, c.authHeader) {
+		req.Header.Set(c.authHeader, c.apiKey)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -500,8 +500,8 @@ func (c *Client) doStreamRequest(ctx context.Context, method, path string, body 
 		}
 		// A caller-supplied auth header entry (any casing, including empty)
 		// takes precedence over the configured API key.
-		if c.apilock != "" && !hasHeaderName(req.Header, c.authHeader) {
-			req.Header.Set(c.authHeader, c.apilock)
+		if c.apiKey != "" && !hasHeaderName(req.Header, c.authHeader) {
+			req.Header.Set(c.authHeader, c.apiKey)
 		}
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")

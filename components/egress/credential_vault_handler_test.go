@@ -62,9 +62,9 @@ func testCredentialVaultRequest() credentialvault.CreateRequest {
 					Paths:   []string{"/api/v8/*"},
 				},
 				Auth: credentialvault.Auth{
-					Type:  "apiKey",
-					Name:  "PRIVATE-TOKEN",
-					Badge: "gitlab-token",
+					Type:       "apiKey",
+					Name:       "PRIVATE-TOKEN",
+					Credential: "gitlab-token",
 				},
 			},
 		},
@@ -77,7 +77,7 @@ func TestCredentialVaultActiveTCPAlwaysForbidden(t *testing.T) {
 	_, err := store.Create(testCredentialVaultRequest(), pol)
 	require.NoError(t, err)
 	srv := &policyServer{
-		ticket:          "public-egress-token",
+		token:           "public-egress-token",
 		credentialVault: store,
 	}
 
@@ -98,7 +98,7 @@ func TestCredentialVaultActiveUnixSocketReturnsSnapshot(t *testing.T) {
 	_, err := store.Create(testCredentialVaultRequest(), pol)
 	require.NoError(t, err)
 	srv := &policyServer{
-		ticket:          "public-egress-token",
+		token:           "public-egress-token",
 		credentialVault: store,
 	}
 
@@ -504,7 +504,7 @@ func exchangeVaultJSON() string {
 				Methods: []string{"GET"},
 				Paths:   []string{"/*"},
 			},
-			Auth: credentialvault.Auth{Badge: "spi-signer"},
+			Auth: credentialvault.Auth{Credential: "spi-signer"},
 		}},
 	})
 	if err != nil {
@@ -569,16 +569,16 @@ func TestCredentialVaultExchangeCreateSanitizedShapeHandler(t *testing.T) {
 	require.NotContains(t, createdBody, `"type":""`)
 
 	var state struct {
-		Badges   []map[string]any `json:"credentials"`
-		Bindings []struct {
+		Credentials []map[string]any `json:"credentials"`
+		Bindings    []struct {
 			Auth map[string]any `json:"auth"`
 		} `json:"bindings"`
 	}
 	require.NoError(t, json.Unmarshal(created.Body.Bytes(), &state))
-	require.Len(t, state.Badges, 1)
-	require.Equal(t, "spi-signer", state.Badges[0]["name"])
-	require.Equal(t, "exchange", state.Badges[0]["sourceType"])
-	require.Equal(t, float64(1), state.Badges[0]["revision"])
+	require.Len(t, state.Credentials, 1)
+	require.Equal(t, "spi-signer", state.Credentials[0]["name"])
+	require.Equal(t, "exchange", state.Credentials[0]["sourceType"])
+	require.Equal(t, float64(1), state.Credentials[0]["revision"])
 	require.Len(t, state.Bindings, 1)
 	require.Equal(t, map[string]any{"credential": "spi-signer"}, state.Bindings[0].Auth)
 
@@ -611,12 +611,12 @@ func TestCredentialVaultExchangeCrossLockHandler(t *testing.T) {
 	}{
 		{
 			name:   "static bearer references exchange credential",
-			auth:   credentialvault.Auth{Type: "bearer", Badge: "spi-signer"},
+			auth:   credentialvault.Auth{Type: "bearer", Credential: "spi-signer"},
 			phrase: "only the typeless auth form may use exchange credentials",
 		},
 		{
 			name:   "typeless references inline credential",
-			auth:   credentialvault.Auth{Badge: "gitlab-token"},
+			auth:   credentialvault.Auth{Credential: "gitlab-token"},
 			phrase: "typeless auth requires an exchange credential",
 		},
 	}
@@ -741,7 +741,7 @@ func TestCredentialVaultMixedStaticAndExchangeHandler(t *testing.T) {
 	request.Bindings = append(request.Bindings, credentialvault.Binding{
 		Name:  "gitlab-api",
 		Match: credentialvault.Match{Hosts: []string{"code.example.com"}, Methods: []string{"GET"}, Paths: []string{"/api/v8/*"}},
-		Auth:  credentialvault.Auth{Type: "apiKey", Name: "PRIVATE-TOKEN", Badge: "gitlab-token"},
+		Auth:  credentialvault.Auth{Type: "apiKey", Name: "PRIVATE-TOKEN", Credential: "gitlab-token"},
 	})
 	mixed, err := json.Marshal(request)
 	require.NoError(t, err)
@@ -773,7 +773,7 @@ func TestCredentialVaultLiveRevisionRuntimeExchangeHandler(t *testing.T) {
 			require.NoError(t, s.initRevisionRecoveryLocked(effectivePolicyInputs{user: s.proxy.CurrentPolicy()}))
 			session := &mutationTestSession{fakeRevisionProcessSession: fakeRevisionProcessSession{config: validFakeRevisionIPCConfig()}}
 			session.update = func(_ context.Context, snapshot credentialvault.ActiveSnapshot, epoch int64) (revision.Identity, error) {
-				require.Equal(t, &credentialvault.ExchangeRef{Badge: "spi-signer"}, snapshot.Bindings[0].Exchange)
+				require.Equal(t, &credentialvault.ExchangeRef{Credential: "spi-signer"}, snapshot.Bindings[0].Exchange)
 				return mutationIdentity(t, snapshot, epoch), nil
 			}
 			s.mitm = &mitmTransparent{running: &mitmproxy.Running{}, revisionSession: session, currentGen: 7, revisionOwner: &revisionLaunchOwner{stop: func(*mitmproxy.Running) { t.Error("unexpected stop") }}}

@@ -150,21 +150,21 @@ func parseAllowedPortRanges(data []byte, pathForErr string) ([]PortRange, error)
 }
 
 // parsePortRangeToken parses "80" or "lo-hi" (inclusive, 1-65535, lo<=hi).
-func parsePortRangeToken(ticket string) (PortRange, error) {
-	loStr, hiStr, bound := strings.Cut(ticket, "-")
+func parsePortRangeToken(token string) (PortRange, error) {
+	loStr, hiStr, bound := strings.Cut(token, "-")
 	lo, err := strconv.Atoi(strings.TrimSpace(loStr))
 	if err != nil {
-		return PortRange{}, fmt.Errorf("invalid port %q", ticket)
+		return PortRange{}, fmt.Errorf("invalid port %q", token)
 	}
 	hi := lo
 	if bound {
 		hi, err = strconv.Atoi(strings.TrimSpace(hiStr))
 		if err != nil {
-			return PortRange{}, fmt.Errorf("invalid port range %q", ticket)
+			return PortRange{}, fmt.Errorf("invalid port range %q", token)
 		}
 	}
 	if lo < 1 || hi > 65535 || lo > hi {
-		return PortRange{}, fmt.Errorf("port range %q out of 1-65535 or inverted", ticket)
+		return PortRange{}, fmt.Errorf("port range %q out of 1-65535 or inverted", token)
 	}
 	return PortRange{Lo: lo, Hi: hi}, nil
 }

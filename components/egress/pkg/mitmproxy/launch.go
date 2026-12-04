@@ -119,7 +119,7 @@ type Config struct {
 // sessions. Public configuration must not populate this structure directly.
 type RevisionIPCConfig struct {
 	SocketPath        string
-	SessionTicket     string
+	SessionToken      string
 	ControlGeneration string
 	SubjectGeneration string
 	MaxSnapshotBytes  int
@@ -142,7 +142,7 @@ const subjectRevisionEnvPrefix = "OPENSANDBOX_EGRESS_SUBJECT_REVISION_"
 // It deliberately has no single SubjectGeneration.
 type SubjectRevisionIPCConfig struct {
 	SocketPath            string
-	SessionTicket         string
+	SessionToken          string
 	ControlGeneration     string
 	MaxSubjects           int
 	MaxSnapshotBytes      int
@@ -162,7 +162,7 @@ func validateSubjectRevisionIPCConfig(cfg Config) error {
 	}
 	if cfg.RevisionIPC != nil || !filepath.IsAbs(subject.SocketPath) ||
 		strings.IndexByte(subject.SocketPath, 0) >= 0 || len(subject.SocketPath) > 103 ||
-		!validRevisionIPCToken(subject.SessionTicket) || !validRevisionIPCGeneration(subject.ControlGeneration) ||
+		!validRevisionIPCToken(subject.SessionToken) || !validRevisionIPCGeneration(subject.ControlGeneration) ||
 		subject.MaxSubjects <= 0 || subject.MaxSnapshotBytes <= 0 ||
 		int64(subject.MaxSubjects) > math.MaxInt64/2/int64(subject.MaxSnapshotBytes) ||
 		subject.RetainedPayloadBudget < 2*int64(subject.MaxSubjects)*int64(subject.MaxSnapshotBytes) {
@@ -218,7 +218,7 @@ func buildMitmdumpChildEnv(base []string, home string, cfg Config) []string {
 	clean = append(clean,
 		subjectRevisionEnvPrefix+"MODE=subject-v2",
 		subjectRevisionEnvPrefix+"SOCKET="+s.SocketPath,
-		subjectRevisionEnvPrefix+"TOKEN="+s.SessionTicket,
+		subjectRevisionEnvPrefix+"TOKEN="+s.SessionToken,
 		subjectRevisionEnvPrefix+"CONTROL_GENERATION="+s.ControlGeneration,
 		subjectRevisionEnvPrefix+"MAX_SUBJECTS="+strconv.Itoa(s.MaxSubjects),
 		subjectRevisionEnvPrefix+"MAX_SNAPSHOT_BYTES="+strconv.Itoa(s.MaxSnapshotBytes),
@@ -415,7 +415,7 @@ func buildMitmdumpEnv(base []string, home string, revisionIPC *RevisionIPCConfig
 	if revisionIPC != nil {
 		env = append(env,
 			revisionIPCSocketEnv+"="+revisionIPC.SocketPath,
-			revisionIPCTicketEnv+"="+revisionIPC.SessionTicket,
+			revisionIPCTicketEnv+"="+revisionIPC.SessionToken,
 			revisionIPCControlGenerationEnv+"="+revisionIPC.ControlGeneration,
 			revisionIPCSubjectGenerationEnv+"="+revisionIPC.SubjectGeneration,
 			revisionIPCMaxSnapshotBytesEnv+"="+strconv.Itoa(revisionIPC.MaxSnapshotBytes),
@@ -437,7 +437,7 @@ func validateRevisionIPCConfig(cfg *RevisionIPCConfig) error {
 		return nil
 	}
 	if !filepath.IsAbs(cfg.SocketPath) || strings.IndexByte(cfg.SocketPath, 0) >= 0 ||
-		!validRevisionIPCToken(cfg.SessionTicket) ||
+		!validRevisionIPCToken(cfg.SessionToken) ||
 		!validRevisionIPCGeneration(cfg.ControlGeneration) ||
 		!validRevisionIPCGeneration(cfg.SubjectGeneration) || cfg.MaxSnapshotBytes <= 0 {
 		return errInvalidRevisionIPCConfig

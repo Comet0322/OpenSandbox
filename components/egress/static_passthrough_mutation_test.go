@@ -40,7 +40,7 @@ func TestStaticPassthroughVaultMutationRejectsBeforeEffects(t *testing.T) {
 				s.policyFile, s.atomicPolicyFile = "injected-policy.json", file
 				request := credentialvault.CreateRequest{
 					Credentials: []credentialvault.Credential{{Name: "token", Source: []byte(`{"type":"inline","value":"private-static-test"}`)}},
-					Bindings:    []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{overlap.host}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Badge: "token"}}},
+					Bindings:    []credentialvault.Binding{{Name: "api", Match: credentialvault.Match{Hosts: []string{overlap.host}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Credential: "token"}}},
 				}
 				if operation == "patch" {
 					seed := request

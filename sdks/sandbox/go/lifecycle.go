@@ -31,17 +31,17 @@ type LifecycleClient struct {
 
 // NewLifecycleClient creates a new LifecycleClient.
 // baseURL should include the version prefix (e.g. "http://localhost:8080/v1").
-func NewLifecycleClient(baseURL, apilock string, opts ...Option) *LifecycleClient {
+func NewLifecycleClient(baseURL, apiKey string, opts ...Option) *LifecycleClient {
 	return &LifecycleClient{
-		Client: NewClient(baseURL, apilock, "OPEN-SANDBOX-API-KEY", opts...),
+		Client: NewClient(baseURL, apiKey, "OPEN-SANDBOX-API-KEY", opts...),
 		cache:  NewEndpointCache(0, 0),
 	}
 }
 
 // NewLifecycleClientWithCache creates a LifecycleClient with custom cache settings.
-func NewLifecycleClientWithCache(baseURL, apilock string, cache *EndpointCache, opts ...Option) *LifecycleClient {
+func NewLifecycleClientWithCache(baseURL, apiKey string, cache *EndpointCache, opts ...Option) *LifecycleClient {
 	return &LifecycleClient{
-		Client: NewClient(baseURL, apilock, "OPEN-SANDBOX-API-KEY", opts...),
+		Client: NewClient(baseURL, apiKey, "OPEN-SANDBOX-API-KEY", opts...),
 		cache:  cache,
 	}
 }

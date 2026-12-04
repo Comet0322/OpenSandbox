@@ -225,7 +225,7 @@ const (
 	DefaultEgressServerAddr      = ":18080"
 	DefaultFastSandboxServerAddr = "127.0.0.1:18080"
 	DefaultMitmproxyPort         = 18081
-	DefaultBadgeProxySocket      = "/run/opensandbox/credential-proxy/active.sock"
+	DefaultCredentialProxySocket = "/run/opensandbox/credential-proxy/active.sock"
 	ResolvNameserverCap          = 10
 	DefaultMaxEgressRules        = 4096
 	DefaultDNSUpstreamTimeoutSec = 2

@@ -36,9 +36,9 @@ import (
 )
 
 func TestPTYBrowserWebSocketHandshake(t *testing.T) {
-	const ticket = "browser/access+token="
+	const token = "browser/access+token="
 	withRuntimeInit(t, false)
-	withTestBinding(t, &binding.RuntimeBinding{HasAccessToken: true, AccessTokenHash: mustHash(t, ticket)})
+	withTestBinding(t, &binding.RuntimeBinding{HasAccessToken: true, AccessTokenHash: mustHash(t, token)})
 	runner := controller.InitCodeRunner()
 	execd := httptest.NewServer(NewRouter("obsolete-startup-token"))
 	t.Cleanup(execd.Close)
@@ -53,7 +53,7 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 		req, err := http.NewRequest(http.MethodPost, proxy.URL+"/pty", strings.NewReader(`{"command":"/bin/sh"}`))
 		require.NoError(t, err)
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set(model.ApiAccessTicketHeader, ticket)
+		req.Header.Set(model.ApiAccessTicketHeader, token)
 		resp, err := proxy.Client().Do(req)
 		require.NoError(t, err)
 		defer resp.Body.Close()
@@ -64,15 +64,15 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 		t.Cleanup(func() { _ = runner.DeletePTYSession(created.SessionID) })
 		return created.SessionID
 	}
-	badge := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(ticket))
-	protocols := []string{model.PTYWebSocketProtocol, badge}
+	credential := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
+	protocols := []string{model.PTYWebSocketProtocol, credential}
 	wsURL := "ws" + strings.TrimPrefix(proxy.URL, "http")
 	id := createSession()
 	for _, offered := range [][]string{
 		nil,
 		{model.PTYWebSocketProtocol, model.PTYWebSocketTicketPrefix + "d3Jvbmc"},
-		{model.PTYWebSocketProtocol, badge, badge},
-		{badge},
+		{model.PTYWebSocketProtocol, credential, credential},
+		{credential},
 	} {
 		dialer := websocket.Dialer{Subprotocols: offered, HandshakeTimeout: 3 * time.Second}
 		_, resp, err := dialer.Dial(wsURL+"/pty/"+id+"/ws", nil)
@@ -91,7 +91,7 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 		conn, resp, err := dialer.Dial(wsURL+"/pty/"+id+"/ws"+query, headers)
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = conn.Close() })
-		require.NotContains(t, resp.Header.Get("Sec-WebSocket-Protocol"), badge)
+		require.NotContains(t, resp.Header.Get("Sec-WebSocket-Protocol"), credential)
 		if len(offered) > 0 {
 			require.Equal(t, model.PTYWebSocketProtocol, conn.Subprotocol())
 		} else {
@@ -134,8 +134,8 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 	}
 
 	// Header-only SDK/CLI clients still attach without any subprotocol.
-	dial(createSession(), "", nil, http.Header{model.ApiAccessTicketHeader: []string{ticket}})
+	dial(createSession(), "", nil, http.Header{model.ApiAccessTicketHeader: []string{token}})
 	// An explicitly valid header wins over a different, well-formed protocol token.
 	dial(createSession(), "", []string{model.PTYWebSocketProtocol, model.PTYWebSocketTicketPrefix + "d3Jvbmc"},
-		http.Header{model.ApiAccessTicketHeader: []string{ticket}})
+		http.Header{model.ApiAccessTicketHeader: []string{token}})
 }

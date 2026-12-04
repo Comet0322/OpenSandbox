@@ -156,10 +156,10 @@ func TestApplyDefaultsToCompleteInitializationOnEveryCall(t *testing.T) {
 	require.Equal(t, int32(1), resetter.resets.Load())
 
 	reinitialize := &model.RuntimeInitRequest{
-		SandboxID:        "sandbox-restored",
-		Generation:       8,
-		AccessTicketHash: binding.HashAccessToken("restored-token"),
-		Envs:             map[string]string{"RESTORED_ENV": "visible-to-new-processes"},
+		SandboxID:       "sandbox-restored",
+		Generation:      8,
+		AccessTokenHash: binding.HashAccessToken("restored-token"),
+		Envs:            map[string]string{"RESTORED_ENV": "visible-to-new-processes"},
 	}
 	_, _, status, err = manager.Apply(reinitialize)
 	require.NoError(t, err)
@@ -178,7 +178,7 @@ func TestApplyPreservesRuntimeStateWhenExplicitlyRequested(t *testing.T) {
 	rebind := &model.RuntimeInitRequest{
 		SandboxID:            "sandbox-restored",
 		Generation:           8,
-		AccessTicketHash:     binding.HashAccessToken("restored-token"),
+		AccessTokenHash:      binding.HashAccessToken("restored-token"),
 		Envs:                 map[string]string{"RESTORED_ENV": "visible-to-new-processes"},
 		Telemetry:            &model.RuntimeInitTelemetry{Attributes: map[string]string{"tenant": "restored"}},
 		PreserveRuntimeState: true,
@@ -274,9 +274,9 @@ func TestApplyValidationFailures(t *testing.T) {
 			Envs:       map[string]string{"EXECD_ACCESS_TOKEN": "smuggled"},
 		}},
 		{"bad token hash", &model.RuntimeInitRequest{
-			SandboxID:        "s",
-			Generation:       1,
-			AccessTicketHash: "not-a-hash",
+			SandboxID:       "s",
+			Generation:      1,
+			AccessTokenHash: "not-a-hash",
 		}},
 		{"invalid lifecycle", &model.RuntimeInitRequest{
 			SandboxID:  "s",
@@ -302,7 +302,7 @@ func TestApplyWithTokenHash(t *testing.T) {
 
 	manager := newTestInitManager(t, RuntimeInitConfig{})
 	req := validInitRequest()
-	req.AccessTicketHash = binding.HashAccessToken("rotated-token")
+	req.AccessTokenHash = binding.HashAccessToken("rotated-token")
 
 	_, _, status, err := manager.Apply(req)
 	require.NoError(t, err)
@@ -409,9 +409,9 @@ func TestApplyTokenRotationSameSandboxInheritanceAndCrossSandboxClear(t *testing
 
 	// Initial apply binds token-a to sandbox-1.
 	_, _, status, err := manager.Apply(&model.RuntimeInitRequest{
-		SandboxID:        "sandbox-1",
-		Generation:       1,
-		AccessTicketHash: hashA,
+		SandboxID:       "sandbox-1",
+		Generation:      1,
+		AccessTokenHash: hashA,
 	})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
@@ -434,7 +434,7 @@ func TestApplyTokenRotationSameSandboxInheritanceAndCrossSandboxClear(t *testing
 	_, _, status, err = manager.Apply(&model.RuntimeInitRequest{
 		SandboxID:            "sandbox-2",
 		Generation:           3,
-		AccessTicketHash:     hashB,
+		AccessTokenHash:      hashB,
 		PreserveRuntimeState: true,
 	})
 	require.NoError(t, err)
@@ -469,7 +469,7 @@ func TestApplyRollsBackBindingOnStartupFailure(t *testing.T) {
 		SandboxID:        "sandbox-fail",
 		Generation:       1,
 		EntrypointPolicy: model.EntrypointPolicyRestart,
-		AccessTicketHash: binding.HashAccessToken("new-token"),
+		AccessTokenHash:  binding.HashAccessToken("new-token"),
 	}
 	_, _, status, err := manager.Apply(req)
 	require.ErrorIs(t, err, errFakeEntrypoint)
@@ -487,18 +487,18 @@ func TestApplyPreStartFailureRestoresPreviousBinding(t *testing.T) {
 
 	// Establish an initial valid binding first.
 	_, _, status, err := manager.Apply(&model.RuntimeInitRequest{
-		SandboxID:        "sandbox-1",
-		Generation:       1,
-		AccessTicketHash: binding.HashAccessToken("token-1"),
+		SandboxID:       "sandbox-1",
+		Generation:      1,
+		AccessTokenHash: binding.HashAccessToken("token-1"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
 
 	// Re-init with a failing preStart must restore the previous non-nil binding.
 	_, _, status, err = manager.Apply(&model.RuntimeInitRequest{
-		SandboxID:        "sandbox-2",
-		Generation:       2,
-		AccessTicketHash: binding.HashAccessToken("token-2"),
+		SandboxID:       "sandbox-2",
+		Generation:      2,
+		AccessTokenHash: binding.HashAccessToken("token-2"),
 		Lifecycle: &lifecycle.Config{
 			Version: 1,
 			PreStart: &lifecycle.Hook{
@@ -535,7 +535,7 @@ func TestApplyLegacyUnauthenticatedInitRemainsOpen(t *testing.T) {
 	_, _, status, err = manager.Apply(&model.RuntimeInitRequest{
 		SandboxID:            "sandbox-legacy",
 		Generation:           2,
-		AccessTicketHash:     binding.HashAccessToken("late-token"),
+		AccessTokenHash:      binding.HashAccessToken("late-token"),
 		PreserveRuntimeState: true,
 	})
 	require.NoError(t, err)
@@ -551,9 +551,9 @@ func TestApplyWithFenceRejectsConcurrentRotation(t *testing.T) {
 
 	manager := newTestInitManager(t, RuntimeInitConfig{})
 	_, _, status, err := manager.Apply(&model.RuntimeInitRequest{
-		SandboxID:        "sb-1",
-		Generation:       1,
-		AccessTicketHash: binding.HashAccessToken("token-a"),
+		SandboxID:       "sb-1",
+		Generation:      1,
+		AccessTokenHash: binding.HashAccessToken("token-a"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
@@ -563,7 +563,7 @@ func TestApplyWithFenceRejectsConcurrentRotation(t *testing.T) {
 	_, _, status, err = manager.Apply(&model.RuntimeInitRequest{
 		SandboxID:            "sb-2",
 		Generation:           2,
-		AccessTicketHash:     binding.HashAccessToken("token-b"),
+		AccessTokenHash:      binding.HashAccessToken("token-b"),
 		PreserveRuntimeState: true,
 	})
 	require.NoError(t, err)
@@ -573,7 +573,7 @@ func TestApplyWithFenceRejectsConcurrentRotation(t *testing.T) {
 	_, _, status, err = manager.ApplyWithFence(&model.RuntimeInitRequest{
 		SandboxID:            "sb-stale",
 		Generation:           3,
-		AccessTicketHash:     binding.HashAccessToken("token-stale"),
+		AccessTokenHash:      binding.HashAccessToken("token-stale"),
 		PreserveRuntimeState: true,
 	}, authenticatedBinding, true)
 	require.Error(t, err)

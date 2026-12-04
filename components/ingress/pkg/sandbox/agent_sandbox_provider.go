@@ -200,14 +200,14 @@ func (a *AgentSandboxProvider) getEndpoint(sandboxId string) (*EndpointInfo, err
 	if err != nil {
 		return nil, err
 	}
-	accessTicket := ""
+	accessToken := ""
 	ann := u.GetAnnotations()
 	if ann != nil {
-		accessTicket = strings.TrimSpace(ann[AnnotationAccessTicket])
+		accessToken = strings.TrimSpace(ann[AnnotationAccessToken])
 	}
 	return &EndpointInfo{
-		Endpoint:           endpoint,
-		SecureAccessTicket: accessTicket,
+		Endpoint:          endpoint,
+		SecureAccessToken: accessToken,
 	}, nil
 }
 

@@ -193,7 +193,7 @@ If you already set CPU, memory, and disk via `resourceLimits`, do **not** repeat
 env = {
     "VERSION": "11l",
     "USERNAME": "Docker",
-    "PASSWORD": "<your-password>",
+    "PASSWORD": "your-secure-password",
     "LANGUAGE": "Chinese",
     "REGION": "zh-CN",
     "KEYBOARD": "zh-CN",

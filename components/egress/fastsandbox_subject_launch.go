@@ -79,7 +79,7 @@ func newFastSandboxSubjectSession(cfg fastSandboxSubjectSessionConfig) (*fastSan
 			_ = root.Close()
 		}
 	}()
-	ticket, err := revision.NewSessionToken()
+	token, err := revision.NewSessionToken()
 	if err != nil {
 		return nil, revision.ErrTransportUnavailable
 	}
@@ -87,7 +87,7 @@ func newFastSandboxSubjectSession(cfg fastSandboxSubjectSessionConfig) (*fastSan
 	if err != nil {
 		return nil, revision.ErrTransportUnavailable
 	}
-	for control == ticket {
+	for control == token {
 		control, err = revision.NewSessionToken()
 		if err != nil {
 			return nil, revision.ErrTransportUnavailable
@@ -108,8 +108,8 @@ func newFastSandboxSubjectSession(cfg fastSandboxSubjectSessionConfig) (*fastSan
 		return nil, revision.ErrTransportUnavailable
 	}
 	s.handoff = mitmproxy.SubjectRevisionIPCConfig{
-		SocketPath:    filepath.Join(cfg.parent, directory, "receiver.sock"),
-		SessionTicket: ticket, ControlGeneration: control,
+		SocketPath:   filepath.Join(cfg.parent, directory, "receiver.sock"),
+		SessionToken: token, ControlGeneration: control,
 		MaxSubjects: fastSandboxRevisionMaxSubjects, MaxSnapshotBytes: defaultRevisionMaxSnapshotSize,
 		RetainedPayloadBudget: fastSandboxRevisionRetainedBudget,
 	}
@@ -123,7 +123,7 @@ func newFastSandboxSubjectSession(cfg fastSandboxSubjectSessionConfig) (*fastSan
 	if _, err := mitmproxy.WithSubjectRevision(mitmproxy.Config{}, s.handoff); err != nil {
 		return nil, revision.ErrInvalid
 	}
-	s.client, err = revision.NewSubjectLifecycleClient(s.handoff.SocketPath, ticket, control)
+	s.client, err = revision.NewSubjectLifecycleClient(s.handoff.SocketPath, token, control)
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func (s *fastSandboxSubjectSession) waitReady(ctx context.Context) error {
 		if !s.parentMatches() {
 			return revision.ErrTransportUnavailable
 		}
-		err := revision.CheckFreshSubjectSession(ctx, s.handoff.SocketPath, s.handoff.SessionTicket, s.handoff.ControlGeneration)
+		err := revision.CheckFreshSubjectSession(ctx, s.handoff.SocketPath, s.handoff.SessionToken, s.handoff.ControlGeneration)
 		if !errors.Is(err, revision.ErrTransportUnavailable) {
 			return err
 		}

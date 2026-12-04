@@ -60,9 +60,9 @@ func secureAccessTokenEqualConstantTime(a, b string) bool {
 
 type IngressAccessInput struct {
 	Secure                    bool
-	ExpectedAccessTicket      string
+	ExpectedAccessToken       string
 	SecureAccessHeaderPresent bool
-	RequestedAccessTicket     string
+	RequestedAccessToken      string
 	ExpiresB36                string
 	Signature                 string
 	SandboxID                 string
@@ -79,9 +79,9 @@ func CheckIngressSecureAccess(in IngressAccessInput) error {
 		return nil
 	}
 
-	at := strings.TrimSpace(in.ExpectedAccessTicket)
+	at := strings.TrimSpace(in.ExpectedAccessToken)
 	if in.SecureAccessHeaderPresent {
-		if secureAccessTokenEqualConstantTime(in.RequestedAccessTicket, at) {
+		if secureAccessTokenEqualConstantTime(in.RequestedAccessToken, at) {
 			return nil
 		}
 		return ErrSecureHeaderMismatch

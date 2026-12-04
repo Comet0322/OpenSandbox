@@ -62,16 +62,16 @@ func unsupportedPauseReplicasMessage(replicas *int32) string {
 	return fmt.Sprintf("pause/resume currently supports only BatchSandbox spec.replicas=1; got spec.replicas=%d", *replicas)
 }
 
-func ensureImagePullSecret(template *corev1.PodTemplateSpec, sealedName string) {
-	if template == nil || sealedName == "" {
+func ensureImagePullSecret(template *corev1.PodTemplateSpec, secretName string) {
+	if template == nil || secretName == "" {
 		return
 	}
 	for _, secret := range template.Spec.ImagePullSecrets {
-		if secret.Name == sealedName {
+		if secret.Name == secretName {
 			return
 		}
 	}
-	template.Spec.ImagePullSecrets = append(template.Spec.ImagePullSecrets, corev1.LocalObjectReference{Name: sealedName})
+	template.Spec.ImagePullSecrets = append(template.Spec.ImagePullSecrets, corev1.LocalObjectReference{Name: secretName})
 }
 
 func snapshotFailureMessage(snapshot *sandboxv1alpha1.SandboxSnapshot) string {
@@ -625,7 +625,7 @@ func (r *BatchSandboxReconciler) continueResume(ctx context.Context, bs *sandbox
 			if err := injectQEMURestore(latest.Spec.Template, snapshot); err != nil {
 				return err
 			}
-			ensureImagePullSecret(latest.Spec.Template, r.ResumePullSealed)
+			ensureImagePullSecret(latest.Spec.Template, r.ResumePullSecret)
 		}
 
 		if latest.Spec.PoolRef != "" {

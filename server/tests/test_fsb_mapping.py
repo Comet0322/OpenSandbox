@@ -41,10 +41,6 @@ from opensandbox_server.services.fast_sandbox.create_mapping import (
 )
 from opensandbox_server.services.fast_sandbox.generated import fastpath_pb2 as pb2
 from opensandbox_server.services.fast_sandbox.status_mapping import map_reason, map_state
-import secrets
-
-# Throwaway registry login, drawn per test run so no fixed value ships in source.
-_REGISTRY_LOGIN = secrets.token_hex(8)
 
 NOW = datetime(2026, 8, 18, 12, 0, 0, tzinfo=timezone.utc)
 EXPECTED_EXPIRY = int(NOW.timestamp()) + 3600
@@ -59,7 +55,7 @@ def _host_volume():
 def _auth():
     from opensandbox_server.api.schema import ImageAuth
 
-    return ImageAuth(username="u", password=_REGISTRY_LOGIN)
+    return ImageAuth(username="u", password="p")
 
 
 def _base_request(**overrides):

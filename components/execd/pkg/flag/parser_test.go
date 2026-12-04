@@ -25,26 +25,26 @@ import (
 
 func TestInitFlagsJupyterConnectionEnv(t *testing.T) {
 	for _, tc := range []struct {
-		name, host, wantHost, wantTicket string
-		args                             []string
-		wantPanic                        bool
+		name, host, wantHost, wantToken string
+		args                            []string
+		wantPanic                       bool
 	}{
-		{name: "unset", wantHost: "http://default", wantTicket: "default-token"},
-		{name: "http", host: "http://env", wantHost: "http://env", wantTicket: "env-token"},
-		{name: "https", host: "https://env", wantHost: "https://env", wantTicket: "env-token"},
-		{name: "cli overrides env", host: "http://env", args: []string{"--jupyter-host=https://cli", "--jupyter-token=cli-token"}, wantHost: "https://cli", wantTicket: "cli-token"},
+		{name: "unset", wantHost: "http://default", wantToken: "default-token"},
+		{name: "http", host: "http://env", wantHost: "http://env", wantToken: "env-token"},
+		{name: "https", host: "https://env", wantHost: "https://env", wantToken: "env-token"},
+		{name: "cli overrides env", host: "http://env", args: []string{"--jupyter-host=https://cli", "--jupyter-token=cli-token"}, wantHost: "https://cli", wantToken: "cli-token"},
 		{name: "invalid host", host: "invalid", wantPanic: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			previousArgs, previousCommandLine := os.Args, flag.CommandLine
-			previousHost, previousTicket := JupyterServerHost, JupyterServerTicket
+			previousHost, previousToken := JupyterServerHost, JupyterServerToken
 			t.Cleanup(func() {
 				os.Args, flag.CommandLine = previousArgs, previousCommandLine
-				JupyterServerHost, JupyterServerTicket = previousHost, previousTicket
+				JupyterServerHost, JupyterServerToken = previousHost, previousToken
 			})
 			flag.CommandLine = flag.NewFlagSet(previousArgs[0], flag.ContinueOnError)
 			os.Args = append([]string{previousArgs[0]}, tc.args...)
-			JupyterServerHost, JupyterServerTicket = "http://default", "default-token"
+			JupyterServerHost, JupyterServerToken = "http://default", "default-token"
 			t.Setenv(jupyterHostEnv, tc.host)
 			t.Setenv(jupyterTicketEnv, "env-token")
 			if tc.name == "unset" {
@@ -56,7 +56,7 @@ func TestInitFlagsJupyterConnectionEnv(t *testing.T) {
 			}
 			InitFlags()
 			require.Equal(t, tc.wantHost, JupyterServerHost)
-			require.Equal(t, tc.wantTicket, JupyterServerTicket)
+			require.Equal(t, tc.wantToken, JupyterServerToken)
 		})
 	}
 }
@@ -91,7 +91,7 @@ func TestInitFlagsServerAccessTokenFromEnv(t *testing.T) {
 
 	InitFlags()
 
-	require.Equal(t, "test-token-from-env", ServerAccessTicket)
+	require.Equal(t, "test-token-from-env", ServerAccessToken)
 }
 
 func TestInitFlagsCliOverridesEnvAccessToken(t *testing.T) {
@@ -107,7 +107,7 @@ func TestInitFlagsCliOverridesEnvAccessToken(t *testing.T) {
 
 	InitFlags()
 
-	require.Equal(t, "cli-token", ServerAccessTicket)
+	require.Equal(t, "cli-token", ServerAccessToken)
 }
 
 func TestInitFlagsDefaultsGracefulShutdownTimeout(t *testing.T) {

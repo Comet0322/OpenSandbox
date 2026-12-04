@@ -66,10 +66,6 @@ from opensandbox_server.config import (
     SecureAccessKey,
 )
 from opensandbox_server.api.schema import Endpoint
-import secrets
-
-# Throwaway registry login, drawn per test run so no fixed value ships in source.
-_REGISTRY_LOGIN = secrets.token_hex(8)
 
 class TestKubernetesSandboxServiceInit:
     
@@ -428,7 +424,7 @@ spec:
         k8s_service.workload_provider.supports_image_auth.return_value = False
         create_sandbox_request.image.auth = ImageAuth(
             username="registry-user",
-            password=_REGISTRY_LOGIN,
+            password="registry-pass",
         )
 
         with pytest.raises(HTTPException) as exc_info:
@@ -445,7 +441,7 @@ spec:
         k8s_service.workload_provider.supports_image_auth.return_value = True
         create_sandbox_request.image.auth = ImageAuth(
             username="registry-user",
-            password=_REGISTRY_LOGIN,
+            password="registry-pass",
         )
         k8s_service.workload_provider.create_workload.return_value = {
             "name": "test-id", "uid": "uid-1"

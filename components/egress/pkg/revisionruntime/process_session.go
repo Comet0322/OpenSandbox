@@ -101,7 +101,7 @@ func NewProcessSession(cfg ProcessSessionConfig) (*ProcessSession, error) {
 		_ = parentRoot.Close()
 		return nil, revision.ErrInvalid
 	}
-	ticket, err := revision.NewSessionToken()
+	token, err := revision.NewSessionToken()
 	if err != nil {
 		_ = parentRoot.Close()
 		return nil, revision.ErrTransportUnavailable
@@ -111,7 +111,7 @@ func NewProcessSession(cfg ProcessSessionConfig) (*ProcessSession, error) {
 		_ = parentRoot.Close()
 		return nil, revision.ErrTransportUnavailable
 	}
-	for control == ticket {
+	for control == token {
 		control, err = revision.NewSessionToken()
 		if err != nil {
 			_ = parentRoot.Close()
@@ -165,7 +165,7 @@ func NewProcessSession(cfg ProcessSessionConfig) (*ProcessSession, error) {
 	}
 	launch := mitmproxy.RevisionIPCConfig{
 		SocketPath:        socketPath,
-		SessionTicket:     ticket,
+		SessionToken:      token,
 		ControlGeneration: control,
 		SubjectGeneration: cfg.SubjectGeneration,
 		MaxSnapshotBytes:  cfg.MaxSnapshotBytes,
@@ -177,7 +177,7 @@ func NewProcessSession(cfg ProcessSessionConfig) (*ProcessSession, error) {
 		launch.RequestCapacity = cfg.RequestCapacity
 		launch.DrainTimeoutSeconds = cfg.DrainTimeoutSeconds
 	}
-	transport, err := revision.NewUnixTransport(launch.SocketPath, launch.SessionTicket, launch.MaxSnapshotBytes)
+	transport, err := revision.NewUnixTransport(launch.SocketPath, launch.SessionToken, launch.MaxSnapshotBytes)
 	if err != nil {
 		return nil, revision.ErrTransportUnavailable
 	}

@@ -54,11 +54,11 @@ func IsToken(value string) bool {
 	return strings.HasPrefix(value, prefix+".")
 }
 
-func (v *Verifier) Verify(ticket string) (Scope, error) {
+func (v *Verifier) Verify(token string) (Scope, error) {
 	if v == nil || len(v.Keys) == 0 {
 		return Scope{}, fmt.Errorf("%w: verifier is not configured", ErrUnauthorized)
 	}
-	parts := strings.Split(ticket, ".")
+	parts := strings.Split(token, ".")
 	if len(parts) != 6 || parts[0] != prefix {
 		return Scope{}, fmt.Errorf("%w: malformed token", ErrInvalidScope)
 	}

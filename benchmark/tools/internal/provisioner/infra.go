@@ -154,10 +154,10 @@ func (p *OverlayBDProvisioner) ensureFastSandboxLoggingConfig(ctx context.Contex
 // ensureSecureAccessSecret creates the OSEP-0011 route-token signing Secret shared between
 // opensandbox-server and opensandbox-ingress-gateway in systemNS if it does not already exist.
 func (p *OverlayBDProvisioner) ensureSecureAccessSecret(ctx context.Context, client kubernetes.Interface, systemNS string) error {
-	if _, err := client.CoreV1().Secrets(systemNS).Get(ctx, secureAccessSealedName, metav1.GetOptions{}); err == nil {
+	if _, err := client.CoreV1().Secrets(systemNS).Get(ctx, secureAccessSecretName, metav1.GetOptions{}); err == nil {
 		return nil
 	} else if !apierrors.IsNotFound(err) {
-		return fmt.Errorf("get secret %s/%s: %w", systemNS, secureAccessSealedName, err)
+		return fmt.Errorf("get secret %s/%s: %w", systemNS, secureAccessSecretName, err)
 	}
 
 	rawKey := make([]byte, 32)
@@ -168,7 +168,7 @@ func (p *OverlayBDProvisioner) ensureSecureAccessSecret(ctx context.Context, cli
 
 	sec := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      secureAccessSealedName,
+			Name:      secureAccessSecretName,
 			Namespace: systemNS,
 			Labels: map[string]string{
 				managedByLabelKey: managedByLabelValue,
@@ -181,7 +181,7 @@ func (p *OverlayBDProvisioner) ensureSecureAccessSecret(ctx context.Context, cli
 		},
 	}
 	if _, err := client.CoreV1().Secrets(systemNS).Create(ctx, sec, metav1.CreateOptions{}); err != nil && !apierrors.IsAlreadyExists(err) {
-		return fmt.Errorf("create secret %s/%s: %w", systemNS, secureAccessSealedName, err)
+		return fmt.Errorf("create secret %s/%s: %w", systemNS, secureAccessSecretName, err)
 	}
 	return nil
 }
@@ -205,7 +205,7 @@ func (p *OverlayBDProvisioner) ensureFastSandboxRegistryConfig(ctx context.Conte
 		return fmt.Errorf("invalid OCI publish target %q: expected oci://<host>/<repo>", publishTarget)
 	}
 	repoPrefix, _, _ := strings.Cut(strings.TrimPrefix(repoPath, "/"), "/")
-	sealedName := resolvedPublishSecretName(prof)
+	secretName := resolvedPublishSecretName(prof)
 
 	var b strings.Builder
 	b.WriteString("registries:\n")
@@ -216,9 +216,9 @@ func (p *OverlayBDProvisioner) ensureFastSandboxRegistryConfig(ctx context.Conte
 	if plainHTTP {
 		b.WriteString("    plainHTTP: true\n")
 	}
-	if sealedName != "" {
+	if secretName != "" {
 		b.WriteString("    secretRef:\n")
-		fmt.Fprintf(&b, "      name: %s\n", sealedName)
+		fmt.Fprintf(&b, "      name: %s\n", secretName)
 	}
 
 	cm := &corev1.ConfigMap{
@@ -240,14 +240,14 @@ func (p *OverlayBDProvisioner) ensureFastSandboxRegistryConfig(ctx context.Conte
 // (fast-sandbox-agent-registry) exists in systemNS when ephemeralInCluster is false so
 // firecracker-runtime pods do not hang in Init:0/1 after a prior env down.
 func (p *OverlayBDProvisioner) ensureAgentRegistrySecretIfMissing(ctx context.Context, client kubernetes.Interface, systemNS string) error {
-	if _, err := client.CoreV1().Secrets(systemNS).Get(ctx, agentRegistrySealedName, metav1.GetOptions{}); err == nil {
+	if _, err := client.CoreV1().Secrets(systemNS).Get(ctx, agentRegistrySecretName, metav1.GetOptions{}); err == nil {
 		return nil
 	} else if !apierrors.IsNotFound(err) {
-		return fmt.Errorf("get secret %s/%s: %w", systemNS, agentRegistrySealedName, err)
+		return fmt.Errorf("get secret %s/%s: %w", systemNS, agentRegistrySecretName, err)
 	}
 	sec := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      agentRegistrySealedName,
+			Name:      agentRegistrySecretName,
 			Namespace: systemNS,
 			Labels: map[string]string{
 				managedByLabelKey: managedByLabelValue,
@@ -259,7 +259,7 @@ func (p *OverlayBDProvisioner) ensureAgentRegistrySecretIfMissing(ctx context.Co
 		},
 	}
 	if _, err := client.CoreV1().Secrets(systemNS).Create(ctx, sec, metav1.CreateOptions{}); err != nil && !apierrors.IsAlreadyExists(err) {
-		return fmt.Errorf("create secret %s/%s: %w", systemNS, agentRegistrySealedName, err)
+		return fmt.Errorf("create secret %s/%s: %w", systemNS, agentRegistrySecretName, err)
 	}
 	return nil
 }
@@ -402,7 +402,7 @@ func (p *OverlayBDProvisioner) deployEphemeralRegistry(ctx context.Context, rc *
 	}
 	if err := upsertSecret(ctx, rc.kube, &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      agentRegistrySealedName,
+			Name:      agentRegistrySecretName,
 			Namespace: systemNS,
 			Labels:    labels,
 		},
@@ -414,8 +414,8 @@ func (p *OverlayBDProvisioner) deployEphemeralRegistry(ctx context.Context, rc *
 		return err
 	}
 
-	publishSealed := resolvedPublishSecretName(prof)
-	if err := p.mergeEphemeralRegistryIntoPublishSecrets(ctx, rc, publishSealed, regHost, labels, uniqueStrings(resourceNS, systemNS)); err != nil {
+	publishSecret := resolvedPublishSecretName(prof)
+	if err := p.mergeEphemeralRegistryIntoPublishSecrets(ctx, rc, publishSecret, regHost, labels, uniqueStrings(resourceNS, systemNS)); err != nil {
 		return err
 	}
 
@@ -1176,21 +1176,21 @@ func (p *OverlayBDProvisioner) ensureFirecrackerKernel(ctx context.Context, rc *
 func (p *OverlayBDProvisioner) mergeEphemeralRegistryIntoPublishSecrets(
 	ctx context.Context,
 	rc *resolvedClients,
-	sealedName, regHost string,
+	secretName, regHost string,
 	defaultLabels map[string]string,
 	namespaces []string,
 ) error {
 	existingByNS := make(map[string]*corev1.Secret, len(namespaces))
 	var seedRaw []byte
 	for _, ns := range namespaces {
-		sec, err := rc.kube.CoreV1().Secrets(ns).Get(ctx, sealedName, metav1.GetOptions{})
+		sec, err := rc.kube.CoreV1().Secrets(ns).Get(ctx, secretName, metav1.GetOptions{})
 		if err == nil {
 			existingByNS[ns] = sec
 			if len(seedRaw) == 0 && len(sec.Data[corev1.DockerConfigJsonKey]) > 0 {
 				seedRaw = sec.Data[corev1.DockerConfigJsonKey]
 			}
 		} else if !apierrors.IsNotFound(err) {
-			return fmt.Errorf("get secret %s/%s: %w", ns, sealedName, err)
+			return fmt.Errorf("get secret %s/%s: %w", ns, secretName, err)
 		}
 	}
 
@@ -1202,13 +1202,13 @@ func (p *OverlayBDProvisioner) mergeEphemeralRegistryIntoPublishSecrets(
 		}
 		mergedCfg, err := mergeDockerConfigJSON(baseRaw, regHost)
 		if err != nil {
-			return fmt.Errorf("marshal dockerconfigjson for %s/%s: %w", ns, sealedName, err)
+			return fmt.Errorf("marshal dockerconfigjson for %s/%s: %w", ns, secretName, err)
 		}
 
 		if existing == nil {
 			sec := &corev1.Secret{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      sealedName,
+					Name:      secretName,
 					Namespace: ns,
 					Labels:    cloneStringMap(defaultLabels),
 				},
@@ -1218,7 +1218,7 @@ func (p *OverlayBDProvisioner) mergeEphemeralRegistryIntoPublishSecrets(
 				},
 			}
 			if _, err := rc.kube.CoreV1().Secrets(ns).Create(ctx, sec, metav1.CreateOptions{}); err != nil {
-				return fmt.Errorf("create secret %s/%s: %w", ns, sealedName, err)
+				return fmt.Errorf("create secret %s/%s: %w", ns, secretName, err)
 			}
 			continue
 		}
@@ -1232,7 +1232,7 @@ func (p *OverlayBDProvisioner) mergeEphemeralRegistryIntoPublishSecrets(
 		updated.Type = corev1.SecretTypeDockerConfigJson
 		updated.Data[corev1.DockerConfigJsonKey] = mergedCfg
 		if _, err := rc.kube.CoreV1().Secrets(ns).Update(ctx, updated, metav1.UpdateOptions{}); err != nil {
-			return fmt.Errorf("update secret %s/%s: %w", ns, sealedName, err)
+			return fmt.Errorf("update secret %s/%s: %w", ns, secretName, err)
 		}
 	}
 	return nil
@@ -1257,7 +1257,7 @@ func (p *OverlayBDProvisioner) resolveDataplaneImagePullSecrets(
 	resourceNS, benchNS string,
 ) ([]string, error) {
 	var names []string
-	for _, s := range prof.Stack.FastSandbox.Pool.ImagePullSealeds {
+	for _, s := range prof.Stack.FastSandbox.Pool.ImagePullSecrets {
 		if trimmed := strings.TrimSpace(s); trimmed != "" {
 			names = append(names, trimmed)
 		}
@@ -1271,13 +1271,13 @@ func (p *OverlayBDProvisioner) resolveDataplaneImagePullSecrets(
 		}
 	}
 
-	publishSealed := resolvedPublishSecretName(prof)
-	if sec, err := client.CoreV1().Secrets(resourceNS).Get(ctx, publishSealed, metav1.GetOptions{}); err == nil {
+	publishSecret := resolvedPublishSecretName(prof)
+	if sec, err := client.CoreV1().Secrets(resourceNS).Get(ctx, publishSecret, metav1.GetOptions{}); err == nil {
 		if hasNonEphemeralRegistryAuth(sec.Data[corev1.DockerConfigJsonKey], ephemeralRegistryHost(benchNS)) {
-			names = append(names, publishSealed)
+			names = append(names, publishSecret)
 		}
 	} else if !apierrors.IsNotFound(err) {
-		return nil, fmt.Errorf("get secret %s/%s: %w", resourceNS, publishSealed, err)
+		return nil, fmt.Errorf("get secret %s/%s: %w", resourceNS, publishSecret, err)
 	}
 
 	return uniqueStrings(names...), nil
@@ -1292,37 +1292,37 @@ func (p *OverlayBDProvisioner) ensureDataplaneImagePullSecrets(
 	prof *profile.BenchmarkProfile,
 	resourceNS, benchNS string,
 ) ([]string, error) {
-	pullSealeds, err := p.resolveDataplaneImagePullSecrets(ctx, rc.kube, prof, resourceNS, benchNS)
+	pullSecrets, err := p.resolveDataplaneImagePullSecrets(ctx, rc.kube, prof, resourceNS, benchNS)
 	if err != nil {
 		return nil, err
 	}
-	if len(pullSealeds) == 0 {
+	if len(pullSecrets) == 0 {
 		return nil, nil
 	}
 
 	for _, saName := range dataplaneServiceAccounts {
-		if err := ensureServiceAccountImagePullSecrets(ctx, rc.kube, resourceNS, saName, pullSealeds); err != nil {
+		if err := ensureServiceAccountImagePullSecrets(ctx, rc.kube, resourceNS, saName, pullSecrets); err != nil {
 			return nil, err
 		}
 	}
 	rc.logger.Info("configured dataplane ServiceAccount imagePullSecrets",
 		"namespace", resourceNS,
 		"serviceAccounts", dataplaneServiceAccounts,
-		"imagePullSecrets", pullSealeds,
+		"imagePullSecrets", pullSecrets,
 	)
-	return pullSealeds, nil
+	return pullSecrets, nil
 }
 
 func ensureServiceAccountImagePullSecrets(
 	ctx context.Context,
 	client kubernetes.Interface,
 	namespace, saName string,
-	pullSealeds []string,
+	pullSecrets []string,
 ) error {
 	sa, err := client.CoreV1().ServiceAccounts(namespace).Get(ctx, saName, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
-		refs := make([]corev1.LocalObjectReference, 0, len(pullSealeds))
-		for _, name := range pullSealeds {
+		refs := make([]corev1.LocalObjectReference, 0, len(pullSecrets))
+		for _, name := range pullSecrets {
 			refs = append(refs, corev1.LocalObjectReference{Name: name})
 		}
 		_, err = client.CoreV1().ServiceAccounts(namespace).Create(ctx, &corev1.ServiceAccount{
@@ -1352,7 +1352,7 @@ func ensureServiceAccountImagePullSecrets(
 	}
 	updated := sa.DeepCopy()
 	changed := false
-	for _, name := range pullSealeds {
+	for _, name := range pullSecrets {
 		if !existing[name] {
 			updated.ImagePullSecrets = append(updated.ImagePullSecrets, corev1.LocalObjectReference{Name: name})
 			existing[name] = true

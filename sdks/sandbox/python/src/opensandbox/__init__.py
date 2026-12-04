@@ -22,7 +22,6 @@ Secure, isolated execution environments for code and applications.
 
 ```python
 import asyncio
-import os
 from opensandbox import Sandbox
 from opensandbox.models.execd import RunCommandOpts
 from opensandbox.models.sandboxes import SandboxImageSpec
@@ -62,7 +61,7 @@ async def main():
     # With private registry auth
     image_spec = SandboxImageSpec(
         "my-registry.com/python:3.11",
-        auth=SandboxImageAuth(username="user", password=os.environ["REGISTRY_PASSWORD"])
+        auth=SandboxImageAuth(username="user", password="secret")
     )
 
     sandbox = await Sandbox.create(

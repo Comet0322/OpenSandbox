@@ -116,7 +116,7 @@ func decodeIPCResponse(data []byte) (*ipcResponse, error) {
 // bodies are not trusted to be credential-free.
 type UnixTransport struct {
 	client *http.Client
-	ticket string
+	token  string
 	limit  int
 }
 
@@ -137,8 +137,8 @@ func NewSessionToken() (string, error) {
 
 // NewUnixTransport constructs a transport without dialing. The socket server
 // must use the same token and snapshot byte limit.
-func NewUnixTransport(socketPath, sessionTicket string, maxSnapshotBytes int) (*UnixTransport, error) {
-	if !filepath.IsAbs(socketPath) || !validSessionToken(sessionTicket) || maxSnapshotBytes <= 0 {
+func NewUnixTransport(socketPath, sessionToken string, maxSnapshotBytes int) (*UnixTransport, error) {
+	if !filepath.IsAbs(socketPath) || !validSessionToken(sessionToken) || maxSnapshotBytes <= 0 {
 		return nil, ErrInvalidTransport
 	}
 	dialer := &net.Dialer{}
@@ -156,8 +156,8 @@ func NewUnixTransport(socketPath, sessionTicket string, maxSnapshotBytes int) (*
 				return http.ErrUseLastResponse
 			},
 		},
-		ticket: sessionTicket,
-		limit:  maxSnapshotBytes,
+		token: sessionToken,
+		limit: maxSnapshotBytes,
 	}, nil
 }
 
@@ -253,7 +253,7 @@ func (t *UnixTransport) do(ctx context.Context, method, path string, value any) 
 	if err != nil {
 		return nil, ErrInvalidTransport
 	}
-	request.Header.Set("Authorization", "Bearer "+t.ticket)
+	request.Header.Set("Authorization", "Bearer "+t.token)
 	request.Header.Set("Content-Type", "application/json")
 	request.Close = true
 	response, err := t.client.Do(request)

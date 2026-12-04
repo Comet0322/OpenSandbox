@@ -27,8 +27,8 @@ import (
 // TestLiveServerIntegration tests SDK integration with a real Jupyter server
 func TestLiveServerIntegration(t *testing.T) {
 	jupyterURL := getEnv("JUPYTER_URL", "")
-	jupyterTicket := getEnv("JUPYTER_TOKEN", "")
-	if jupyterURL == "" || jupyterTicket == "" {
+	jupyterToken := getEnv("JUPYTER_TOKEN", "")
+	if jupyterURL == "" || jupyterToken == "" {
 		t.Skip("JUPYTER_URL and JUPYTER_TOKEN environment variables must be set to run this test")
 	}
 
@@ -36,13 +36,13 @@ func TestLiveServerIntegration(t *testing.T) {
 
 	httpClient := &http.Client{
 		Transport: &AuthTransport{
-			Ticket: jupyterTicket,
-			Base:   http.DefaultTransport,
+			Token: jupyterToken,
+			Base:  http.DefaultTransport,
 		},
 	}
 
 	client := NewClient(jupyterURL,
-		WithToken(jupyterTicket), // Keep Token setting to support ValidateAuth and WebSocket connections
+		WithToken(jupyterToken), // Keep Token setting to support ValidateAuth and WebSocket connections
 		WithHTTPClient(httpClient))
 
 	t.Run("Validate Authentication", func(t *testing.T) {

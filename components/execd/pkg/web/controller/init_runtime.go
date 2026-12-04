@@ -249,9 +249,9 @@ func (m *RuntimeInitManager) ApplyWithFence(req *model.RuntimeInitRequest, expec
 		return nil, model.ErrorCodeInvalidRequest, http.StatusBadRequest, err
 	}
 	var tokenHash [32]byte
-	hasToken := req.AccessTicketHash != ""
+	hasToken := req.AccessTokenHash != ""
 	if hasToken {
-		digest, err := binding.ParseAccessTokenHash(req.AccessTicketHash)
+		digest, err := binding.ParseAccessTokenHash(req.AccessTokenHash)
 		if err != nil {
 			return nil, model.ErrorCodeInvalidRequest, http.StatusBadRequest, err
 		}
@@ -271,7 +271,7 @@ func (m *RuntimeInitManager) ApplyWithFence(req *model.RuntimeInitRequest, expec
 			// accessTokenHash is omitted; never carry a token across a sandboxId swap.
 			tokenHash = prevBinding.AccessTokenHash
 			hasToken = true
-		} else if flag.InitAuth && !hasUsableEnvAccessToken(flag.ServerAccessTicket) {
+		} else if flag.InitAuth && !hasUsableEnvAccessToken(flag.ServerAccessToken) {
 			// Fail closed: with --init-auth enabled and no usable EXECD_ACCESS_TOKEN
 			// fallback, a cross-sandbox rebind that omits accessTokenHash would
 			// otherwise disarm authentication or brick the instance.
@@ -363,14 +363,14 @@ func hasUsableEnvAccessToken(raw string) bool {
 	if trimmed == "" {
 		return false
 	}
-	if !strings.HasPrefix(trimmed, binding.AccessTicketHashPrefix) {
+	if !strings.HasPrefix(trimmed, binding.AccessTokenHashPrefix) {
 		return true
 	}
 	parts := strings.Split(trimmed, ":")
 	if len(parts) != 2 && (len(parts) != 4 || parts[1] == "" || parts[2] == "") {
 		return false
 	}
-	_, err := binding.ParseAccessTokenHash(binding.AccessTicketHashPrefix + parts[len(parts)-1])
+	_, err := binding.ParseAccessTokenHash(binding.AccessTokenHashPrefix + parts[len(parts)-1])
 	return err == nil
 }
 

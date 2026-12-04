@@ -32,7 +32,7 @@ import (
 var codeRunner codeExecutionRunner
 
 func InitCodeRunner() *runtime.Controller {
-	ctrl := runtime.NewController(flag.JupyterServerHost, flag.JupyterServerTicket)
+	ctrl := runtime.NewController(flag.JupyterServerHost, flag.JupyterServerToken)
 	codeRunner = ctrl
 	return ctrl
 }

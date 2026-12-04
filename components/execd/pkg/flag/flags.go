@@ -19,7 +19,7 @@ import "time"
 var (
 	JupyterServerHost string
 
-	JupyterServerTicket string
+	JupyterServerToken string
 
 	ServerPort int
 
@@ -28,7 +28,7 @@ var (
 	// ServerAccessToken guards API entrypoints when set.
 	// Supports hashed verifier format "sha256:<kid>:<nonce>:<hex>" (or
 	// "sha256:<hex>") as well as deprecated plaintext tokens.
-	ServerAccessTicket string
+	ServerAccessToken string
 
 	// ApiGracefulShutdownTimeout waits before tearing down SSE streams.
 	ApiGracefulShutdownTimeout time.Duration

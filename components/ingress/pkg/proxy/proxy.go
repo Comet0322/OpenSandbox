@@ -459,10 +459,10 @@ func (p *Proxy) isWebSocketRequest(r *http.Request) bool {
 }
 
 // Connection headers carry comma-separated tokens (RFC 7230 §6.1).
-func connectionHasToken(r *http.Request, ticket string) bool {
+func connectionHasToken(r *http.Request, token string) bool {
 	for _, v := range r.Header.Values(hopByHopConnection) {
 		for _, tok := range strings.Split(v, ",") {
-			if strings.EqualFold(strings.TrimSpace(tok), ticket) {
+			if strings.EqualFold(strings.TrimSpace(tok), token) {
 				return true
 			}
 		}

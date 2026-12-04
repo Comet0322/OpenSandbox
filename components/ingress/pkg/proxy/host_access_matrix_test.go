@@ -32,7 +32,7 @@ import (
 const (
 	testIDNoAccess = "nosec"
 	testIDSecure   = "sec"
-	testTicket     = "annot-token"
+	testToken      = "annot-token"
 )
 
 type staticEndpointProvider struct {
@@ -55,8 +55,8 @@ func (staticEndpointProvider) Start(context.Context) error { return nil }
 
 func newTestProvider() staticEndpointProvider {
 	return staticEndpointProvider{byID: map[string]sandbox.EndpointInfo{
-		testIDNoAccess: {Endpoint: "10.0.0.1", SecureAccessTicket: ""},
-		testIDSecure:   {Endpoint: "10.0.0.2", SecureAccessTicket: testTicket},
+		testIDNoAccess: {Endpoint: "10.0.0.1", SecureAccessToken: ""},
+		testIDSecure:   {Endpoint: "10.0.0.2", SecureAccessToken: testToken},
 	}}
 }
 
@@ -181,7 +181,7 @@ func TestMatrix_AccessRequired_Header(t *testing.T) {
 	t.Run("legacy two segment with correct OpenSandbox-Secure-Access only", func(t *testing.T) {
 		r := httptest.NewRequest(http.MethodGet, "http://x/", nil)
 		r.Host = testIDSecure + "-7777.gw"
-		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testTicket)
+		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testToken)
 		h, code, err := p.getSandboxHostDefinition(r)
 		assert.NoError(t, err)
 		assert.Equal(t, 0, code)
@@ -245,7 +245,7 @@ func TestMatrix_AccessRequired_Header(t *testing.T) {
 		label := fmt.Sprintf("%s-7777-%s-%s", testIDSecure, exp, badHMAC)
 		r := httptest.NewRequest(http.MethodGet, "http://x/", nil)
 		r.Host = label + ".gw"
-		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testTicket)
+		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testToken)
 		h, code, err := p.getSandboxHostDefinition(r)
 		assert.NoError(t, err)
 		assert.Equal(t, 0, code)
@@ -288,7 +288,7 @@ func TestMatrix_AccessRequired_URI(t *testing.T) {
 	t.Run("legacy with correct OpenSandbox-Secure-Access only", func(t *testing.T) {
 		path := "/" + testIDSecure + "/5000/only/legacy"
 		r := httptest.NewRequest(http.MethodGet, "http://i"+path, nil)
-		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testTicket)
+		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testToken)
 		h, code, err := p.getSandboxHostDefinition(r)
 		assert.NoError(t, err)
 		assert.Equal(t, 0, code)
@@ -330,7 +330,7 @@ func TestMatrix_AccessRequired_URI(t *testing.T) {
 	t.Run("signed URI bad HMAC with good header (header path wins)", func(t *testing.T) {
 		path := fmt.Sprintf("/%s/5000/%s/%s/ok", testIDSecure, exp, badHMAC)
 		r := httptest.NewRequest(http.MethodGet, "http://i"+path, nil)
-		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testTicket)
+		r.Header.Set(signature.OpenSandboxSecureAccessCanonical, testToken)
 		h, code, err := p.getSandboxHostDefinition(r)
 		assert.NoError(t, err)
 		assert.Equal(t, 0, code)

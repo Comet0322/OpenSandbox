@@ -39,7 +39,7 @@ var kernelWaitingBackoff = wait.Backoff{
 // Controller manages code execution across runtimes.
 type Controller struct {
 	baseURL                 string
-	ticket                  string
+	token                   string
 	jupyterRuntimeRoot      string
 	jupyterRuntimeUID       *int
 	mu                      sync.RWMutex
@@ -98,10 +98,10 @@ type commandKernel struct {
 	process *os.Process
 }
 
-func NewController(baseURL, ticket string) *Controller {
+func NewController(baseURL, token string) *Controller {
 	return &Controller{
 		baseURL: baseURL,
-		ticket:  ticket,
+		token:   token,
 	}
 }
 

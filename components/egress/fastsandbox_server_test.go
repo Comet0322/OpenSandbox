@@ -1045,7 +1045,7 @@ func TestFastSandboxServerActiveVaultClientIPDispatch(t *testing.T) {
 			{Name: "k", Source: json.RawMessage(`{"type":"inline","value":"v"}`)},
 		},
 		Bindings: []credentialvault.Binding{
-			{Name: "b", Match: credentialvault.Match{Hosts: []string{"example.com"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Badge: "k"}},
+			{Name: "b", Match: credentialvault.Match{Hosts: []string{"example.com"}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-API-Key", Credential: "k"}},
 		},
 	}, reg.EffectivePolicy(sA))
 	require.NoError(t, err)
