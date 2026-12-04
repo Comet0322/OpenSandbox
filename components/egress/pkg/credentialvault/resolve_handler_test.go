@@ -697,12 +697,12 @@ func TestResolveHandlerFailureMapping(t *testing.T) {
 }
 
 func TestResolveHandlerAuditNeverCarriesValues(t *testing.T) {
-	secret := "super-secret-bearer-value"
+	headerValue := "super-secret-bearer-value"
 	h := newResolveHarness(t)
 	h.client.decision = &ResolverDecision{
-		Headers:    map[string]string{"authorization": "Bearer " + secret},
+		Headers:    map[string]string{"authorization": "Bearer " + headerValue},
 		Suppress:   map[string]struct{}{"authorization": {}},
-		Redactions: []string{secret},
+		Redactions: []string{headerValue},
 	}
 	h.client.unblock()
 
@@ -713,7 +713,7 @@ func TestResolveHandlerAuditNeverCarriesValues(t *testing.T) {
 	require.Equal(t, "resolved", event.Resolution)
 	encoded, err := json.Marshal(event)
 	require.NoError(t, err)
-	require.NotContains(t, string(encoded), secret)
+	require.NotContains(t, string(encoded), headerValue)
 	require.NotContains(t, string(encoded), "Bearer")
 
 	// Denied outcomes carry no values either.

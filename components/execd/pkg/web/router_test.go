@@ -223,10 +223,10 @@ func TestRuntimeInitTokenBootstrapRotationAndRetryFlow(t *testing.T) {
 	// 1. Pre-init: business APIs are 503; initial /internal/init is allowed without token.
 	require.Equal(t, http.StatusServiceUnavailable, doRequest(t, r, http.MethodGet, "/metrics", "").Code)
 
-	tokenA := "sandbox-token-a"
-	tokenB := "sandbox-token-b"
-	hashA := binding.HashAccessToken(tokenA)
-	hashB := binding.HashAccessToken(tokenB)
+	ticketA := "sandbox-token-a"
+	ticketB := "sandbox-token-b"
+	hashA := binding.HashAccessToken(ticketA)
+	hashB := binding.HashAccessToken(ticketB)
 
 	w := doJSONRequest(t, r, http.MethodPost, "/internal/init", "", fmt.Sprintf(
 		`{"sandboxId":"sb-1","generation":1,"accessTokenHash":%q}`, hashA,
@@ -240,24 +240,24 @@ func TestRuntimeInitTokenBootstrapRotationAndRetryFlow(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, w.Code)
 
 	// 3. Same-sandbox resume omitting accessTokenHash keeps tokenA active.
-	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", tokenA,
+	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", ticketA,
 		`{"sandboxId":"sb-1","generation":2,"preserveRuntimeState":true}`,
 	)
 	require.Equal(t, http.StatusOK, w.Code, "body: %s", w.Body.String())
-	require.True(t, binding.Current().VerifyAccessToken(tokenA))
+	require.True(t, binding.Current().VerifyAccessToken(ticketA))
 
 	// 4. Scenario C: authenticated snapshot-restore rebind rotates to tokenB cleanly.
-	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", tokenA, fmt.Sprintf(
+	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", ticketA, fmt.Sprintf(
 		`{"sandboxId":"sb-2","generation":3,"accessTokenHash":%q,"preserveRuntimeState":true}`, hashB,
 	))
 	require.Equal(t, http.StatusOK, w.Code, "body: %s", w.Body.String())
-	require.True(t, binding.Current().VerifyAccessToken(tokenB))
-	require.False(t, binding.Current().VerifyAccessToken(tokenA))
+	require.True(t, binding.Current().VerifyAccessToken(ticketB))
+	require.False(t, binding.Current().VerifyAccessToken(ticketA))
 
 	// Old tokenA is now rejected; new tokenB is accepted.
-	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", tokenA, `{"sandboxId":"sb-2","generation":4,"preserveRuntimeState":true}`)
+	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", ticketA, `{"sandboxId":"sb-2","generation":4,"preserveRuntimeState":true}`)
 	require.Equal(t, http.StatusUnauthorized, w.Code)
-	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", tokenB, `{"sandboxId":"sb-2","generation":4,"preserveRuntimeState":true}`)
+	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", ticketB, `{"sandboxId":"sb-2","generation":4,"preserveRuntimeState":true}`)
 	require.Equal(t, http.StatusOK, w.Code, "body: %s", w.Body.String())
 
 	// 5. Scenario I: with --init-auth enabled and no EXECD_ACCESS_TOKEN fallback,
@@ -267,11 +267,11 @@ func TestRuntimeInitTokenBootstrapRotationAndRetryFlow(t *testing.T) {
 	flag.ServerAccessToken = ""
 	t.Cleanup(func() { flag.ServerAccessToken = prevServerToken })
 
-	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", tokenB,
+	w = doJSONRequest(t, r, http.MethodPost, "/internal/init", ticketB,
 		`{"sandboxId":"sb-3","generation":5,"preserveRuntimeState":true}`,
 	)
 	require.Equal(t, http.StatusBadRequest, w.Code, "body: %s", w.Body.String())
-	require.True(t, binding.Current().VerifyAccessToken(tokenB), "tokenB must remain active after rejected rebind")
+	require.True(t, binding.Current().VerifyAccessToken(ticketB), "tokenB must remain active after rejected rebind")
 	require.Equal(t, http.StatusUnauthorized, doRequest(t, r, http.MethodGet, "/metrics", "").Code)
 }
 

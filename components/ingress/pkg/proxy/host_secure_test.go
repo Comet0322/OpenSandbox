@@ -45,16 +45,16 @@ func (p routeTestProvider) ResolveEndpoint(_ context.Context, target sandbox.End
 func (routeTestProvider) Start(context.Context) error { return nil }
 
 func TestGetSandboxHostDefinition_HeaderSecureSig(t *testing.T) {
-	secret := []byte("ingress-test-secret")
+	keyBytes := []byte("ingress-test-secret")
 	sb := "gamma"
 	port := 7777
 	e := strconv.FormatUint(uint64(time.Now().Add(1*time.Hour).Unix()), 36)
-	sig := signature.ExpectedHex8(signature.Inner(secret, signature.CanonicalBytes(sb, port, e))) + "k"
+	sig := signature.ExpectedHex8(signature.Inner(keyBytes, signature.CanonicalBytes(sb, port, e))) + "k"
 
 	p := &Proxy{
 		mode:            ModeHeader,
 		sandboxProvider: routeTestProvider{},
-		secure:          &signature.Verifier{Keys: map[string][]byte{"k": secret}},
+		secure:          &signature.Verifier{Keys: map[string][]byte{"k": keyBytes}},
 	}
 	label := fmt.Sprintf("%s-%d-%s-%s", sb, port, e, sig)
 	r := httptest.NewRequest(http.MethodGet, "http://example/", nil)
@@ -98,16 +98,16 @@ func TestGetSandboxHostDefinition_HeaderSecureHeaderBypassLegacy(t *testing.T) {
 }
 
 func TestGetSandboxHostDefinition_URISecureSig(t *testing.T) {
-	secret := []byte("uri-mode-secret")
+	keyBytes := []byte("uri-mode-secret")
 	sb := "d-e"
 	port := 3000
 	e := strconv.FormatUint(uint64(time.Now().Add(1*time.Hour).Unix()), 36)
-	sig := signature.ExpectedHex8(signature.Inner(secret, signature.CanonicalBytes(sb, port, e))) + "a"
+	sig := signature.ExpectedHex8(signature.Inner(keyBytes, signature.CanonicalBytes(sb, port, e))) + "a"
 
 	p := &Proxy{
 		mode:            ModeURI,
 		sandboxProvider: routeTestProvider{},
-		secure:          &signature.Verifier{Keys: map[string][]byte{"a": secret}},
+		secure:          &signature.Verifier{Keys: map[string][]byte{"a": keyBytes}},
 	}
 	path := fmt.Sprintf("/%s/%d/%s/%s/api/x", sb, port, e, sig)
 	r := httptest.NewRequest(http.MethodGet, "http://ingress.local"+path, nil)

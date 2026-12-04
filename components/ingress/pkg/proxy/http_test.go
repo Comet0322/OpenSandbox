@@ -51,16 +51,16 @@ func (m *mockProvider) GetEndpoint(sandboxId string) (*sandbox.EndpointInfo, err
 		return nil, fmt.Errorf("%w: %s", sandbox.ErrSandboxNotFound, sandboxId)
 	}
 	ip := m.endpoints[sandboxId]
-	token := ""
+	ticket := ""
 	if m.accessToken != nil {
-		token = strings.TrimSpace(m.accessToken[sandboxId])
+		ticket = strings.TrimSpace(m.accessToken[sandboxId])
 	}
 	if ip == "" {
 		return nil, fmt.Errorf("%w: %s", sandbox.ErrSandboxNotFound, sandboxId)
 	}
 	return &sandbox.EndpointInfo{
 		Endpoint:          ip,
-		SecureAccessToken: token,
+		SecureAccessToken: ticket,
 	}, nil
 }
 

@@ -93,7 +93,7 @@ func TestAuthValidation(t *testing.T) {
 	}
 
 	tokenAuth := NewAuth()
-	tokenAuth.Token = "test-token"
+	tokenAuth.Token = t.Name()
 	if !tokenAuth.IsValid() {
 		t.Error("Auth with token should be valid, but was determined to be invalid")
 	}

@@ -32,18 +32,18 @@ func browserPTYProtocols(token string) string {
 }
 
 func TestPTYSubprotocolAuthentication(t *testing.T) {
-	const token = "a/token+with=separators"
-	credential := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
+	const ticket = "a/token+with=separators"
+	credential := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(ticket))
 	for _, useBinding := range []bool{false, true} {
 		mode := "startup-token"
 		var runtimeBinding *binding.RuntimeBinding
 		if useBinding {
 			mode = "runtime-binding"
-			runtimeBinding = &binding.RuntimeBinding{HasAccessToken: true, AccessTokenHash: mustHash(t, token)}
+			runtimeBinding = &binding.RuntimeBinding{HasAccessToken: true, AccessTokenHash: mustHash(t, ticket)}
 		}
 		t.Run(mode, func(t *testing.T) {
 			withTestBinding(t, runtimeBinding)
-			legacyToken := token
+			legacyToken := ticket
 			if useBinding {
 				legacyToken = "superseded-startup-token"
 			}
@@ -56,27 +56,27 @@ func TestPTYSubprotocolAuthentication(t *testing.T) {
 				upgrade   bool
 				want      int
 			}{
-				{name: "browser token", protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 200},
+				{name: "browser token", protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 200},
 				{name: "multiple header lines", protocols: []string{model.PTYWebSocketProtocol, credential}, upgrade: true, want: 200},
-				{name: "viewer", path: "/pty/p1/ws?mode=viewer", protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 200},
+				{name: "viewer", path: "/pty/p1/ws?mode=viewer", protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 200},
 				{name: "missing token", upgrade: true, want: 401},
 				{name: "wrong token", protocols: []string{browserPTYProtocols("wrong")}, upgrade: true, want: 401},
 				{name: "empty token", protocols: []string{browserPTYProtocols("")}, upgrade: true, want: 401},
 				{name: "invalid base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "%%%"}, upgrade: true, want: 401},
 				{name: "padded base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "dA=="}, upgrade: true, want: 401},
 				{name: "noncanonical base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "dB"}, upgrade: true, want: 401},
-				{name: "duplicate token", protocols: []string{browserPTYProtocols(token), credential}, upgrade: true, want: 401},
-				{name: "conflicting tokens", protocols: []string{browserPTYProtocols(token), model.PTYWebSocketTicketPrefix + "dA"}, upgrade: true, want: 401},
+				{name: "duplicate token", protocols: []string{browserPTYProtocols(ticket), credential}, upgrade: true, want: 401},
+				{name: "conflicting tokens", protocols: []string{browserPTYProtocols(ticket), model.PTYWebSocketTicketPrefix + "dA"}, upgrade: true, want: 401},
 				{name: "missing application protocol", protocols: []string{credential}, upgrade: true, want: 401},
-				{name: "header only unchanged", header: stringPointer(token), upgrade: true, want: 200},
-				{name: "header wins", header: stringPointer(token), protocols: []string{browserPTYProtocols("wrong")}, upgrade: true, want: 200},
-				{name: "bad header cannot fall back", header: stringPointer("wrong"), protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 401},
-				{name: "empty header cannot fall back", header: stringPointer(""), protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 401},
-				{name: "malformed token rejected with valid header", header: stringPointer(token), protocols: []string{browserPTYProtocols(token), credential}, upgrade: true, want: 401},
-				{name: "not an upgrade", protocols: []string{browserPTYProtocols(token)}, want: 401},
-				{name: "not a PTY route", path: "/command", protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 401},
-				{name: "PTY create needs header", method: http.MethodPost, path: "/pty", protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 401},
-				{name: "PTY delete needs header", method: http.MethodDelete, path: "/pty/p1", protocols: []string{browserPTYProtocols(token)}, upgrade: true, want: 401},
+				{name: "header only unchanged", header: stringPointer(ticket), upgrade: true, want: 200},
+				{name: "header wins", header: stringPointer(ticket), protocols: []string{browserPTYProtocols("wrong")}, upgrade: true, want: 200},
+				{name: "bad header cannot fall back", header: stringPointer("wrong"), protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 401},
+				{name: "empty header cannot fall back", header: stringPointer(""), protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 401},
+				{name: "malformed token rejected with valid header", header: stringPointer(ticket), protocols: []string{browserPTYProtocols(ticket), credential}, upgrade: true, want: 401},
+				{name: "not an upgrade", protocols: []string{browserPTYProtocols(ticket)}, want: 401},
+				{name: "not a PTY route", path: "/command", protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 401},
+				{name: "PTY create needs header", method: http.MethodPost, path: "/pty", protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 401},
+				{name: "PTY delete needs header", method: http.MethodDelete, path: "/pty/p1", protocols: []string{browserPTYProtocols(ticket)}, upgrade: true, want: 401},
 			}
 			for _, tt := range tests {
 				t.Run(tt.name, func(t *testing.T) {
@@ -115,7 +115,7 @@ func TestPTYSubprotocolAuthentication(t *testing.T) {
 					rec := httptest.NewRecorder()
 					r.ServeHTTP(rec, req)
 					require.Equal(t, tt.want, rec.Code)
-					require.NotContains(t, rec.Body.String(), token)
+					require.NotContains(t, rec.Body.String(), ticket)
 					require.NotContains(t, rec.Body.String(), credential)
 				})
 			}
