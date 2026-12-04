@@ -49,10 +49,10 @@ func containsStr(list []string, s string) bool {
 }
 
 const (
-	envDumpStartMarker = "__ENV_DUMP_START__"
-	envDumpEndMarker   = "__ENV_DUMP_END__"
-	exitMarkerPrefix   = "__EXIT_CODE__:"
-	pwdMarkerPrefix    = "__PWD__:"
+	envDumpStartMarker  = "__ENV_DUMP_START__"
+	envDumpEndMarker    = "__ENV_DUMP_END__"
+	exitMarkerPrefix    = "__EXIT_CODE__:"
+	workdirMarkerPrefix = "__PWD__:"
 )
 
 func (c *Controller) createBashSession(req *CreateContextRequest) (string, error) {
@@ -351,8 +351,8 @@ func (s *bashSession) run(ctx context.Context, request *ExecuteCodeRequest) erro
 				exitCode = &code //nolint:ineffassign
 			}
 			return
-		case strings.HasPrefix(content, pwdMarkerPrefix):
-			pwdLine = strings.TrimPrefix(content, pwdMarkerPrefix)
+		case strings.HasPrefix(content, workdirMarkerPrefix):
+			pwdLine = strings.TrimPrefix(content, workdirMarkerPrefix)
 			return
 		}
 		if inEnv {
@@ -564,7 +564,7 @@ func buildWrappedScript(command string, env map[string]string, cwd string) strin
 	b.WriteString("printf \"%s\\n\" \"" + envDumpStartMarker + "\"\n")
 	b.WriteString("export -p\n")
 	b.WriteString("printf \"%s\\n\" \"" + envDumpEndMarker + "\"\n")
-	b.WriteString("printf \"" + pwdMarkerPrefix + "%s\\n\" \"$(pwd)\"\n")
+	b.WriteString("printf \"" + workdirMarkerPrefix + "%s\\n\" \"$(pwd)\"\n")
 	b.WriteString("printf \"" + exitMarkerPrefix + "%s\\n\" \"$__USER_EXIT_CODE__\"\n")
 	b.WriteString("exit \"$__USER_EXIT_CODE__\"\n")
 

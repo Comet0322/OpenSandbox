@@ -51,7 +51,7 @@ const (
 	StepOTelWiring     = "otel-wiring"
 	StepWaitReady      = "wait-ready"
 	StepPullSecrets    = "pull-secrets"
-	StepOverlayBDCreds = "overlaybd-creds"
+	StepOverlayBDAuth  = "overlaybd-creds"
 	StepTemplate       = "template"
 	StepPool           = "pool"
 )
@@ -152,7 +152,7 @@ var upSteps = []upStepDef{
 		e.pullSecrets = pullSecrets
 		return nil
 	}},
-	{StepOverlayBDCreds, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
+	{StepOverlayBDAuth, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
 		return p.cleanStaleOverlayBDCredentials(ctx, e.rc, e.systemNS, e.resourceNS)
 	}},
 	{StepTemplate, alwaysEnabled, func(p *OverlayBDProvisioner, ctx context.Context, e *upEnv) error {
@@ -382,7 +382,7 @@ func (p *OverlayBDProvisioner) Down(ctx context.Context, prof *profile.Benchmark
 				warn("%v", err)
 			}
 		}),
-		bestEffortStep(StepOverlayBDCreds, rc, func(ctx context.Context, warn warningSink) {
+		bestEffortStep(StepOverlayBDAuth, rc, func(ctx context.Context, warn warningSink) {
 			if err := p.cleanStaleOverlayBDCredentials(ctx, rc, systemNS, resourceNS); err != nil {
 				warn("stale overlaybd cred.json cleanup: %v", err)
 			}

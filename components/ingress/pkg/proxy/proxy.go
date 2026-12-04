@@ -301,7 +301,7 @@ func (p *Proxy) applyUpstreamRequest(r *http.Request, host *sandboxHost, targetU
 	r.Header.Del(AccessRenew)
 	r.Header.Del(SkipActivity)
 	r.Header.Del(signature.OpenSandboxSecureAccessCanonical)
-	r.Header.Del(sandbox.FastSandboxCredential)
+	r.Header.Del(sandbox.FastSandboxGrant)
 	// Replace client-supplied credentials before injecting provider-owned values.
 	for name, values := range host.info.UpstreamHeaders {
 		r.Header.Del(name)

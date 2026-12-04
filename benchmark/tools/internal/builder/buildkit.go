@@ -214,7 +214,7 @@ func (b *BuildKitRunner) Run(ctx context.Context, opts Options) (*BuildManifest,
 	}
 	secretOptional := opts.NoPush || (strings.TrimSpace(opts.Registry) != "" && opts.PlainHTTP)
 	if strings.TrimSpace(opts.RegistrySecretName) == "" && !secretOptional {
-		opts.RegistrySecretName = DefaultRegistrySecretName
+		opts.RegistrySecretName = DefaultRegistryAuthName
 	}
 
 	plan, err := ResolveComponents(opts.Components, opts.OCIToolsImageOverride)

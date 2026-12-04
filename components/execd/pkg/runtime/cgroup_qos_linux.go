@@ -41,7 +41,7 @@ import (
 
 const (
 	CgroupProbeArg = "--cgroup-probe"
-	CgroupWaitArg  = "--cgroup-wait"
+	CgroupAwaitArg = "--cgroup-wait"
 
 	cgroupSystemDirName     = "opensandbox-system"
 	cgroupWorkloadDirName   = "opensandbox-workload"
@@ -97,7 +97,7 @@ var cgroupQoS = cgroupQoSState{workloadFD: -1}
 // 4-byte native-endian errno synchronously.
 func RunCgroupWaitHelper(args []string) error {
 	if len(args) < 4 || args[2] != "--" {
-		return fmt.Errorf("invalid %s arguments", CgroupWaitArg)
+		return fmt.Errorf("invalid %s arguments", CgroupAwaitArg)
 	}
 	ackFD, err := strconv.Atoi(args[0])
 	if err != nil || ackFD < 3 {
@@ -398,7 +398,7 @@ func (s *cgroupQoSState) startWithPreExecBarrier(cmd *exec.Cmd, startFn func() e
 	errFD := ackFD + 1
 	cmd.ExtraFiles = append(cmd.ExtraFiles, ackR, errW)
 	cmd.Path = selfExe
-	cmd.Args = append([]string{selfExe, CgroupWaitArg, strconv.Itoa(ackFD), strconv.Itoa(errFD), "--"}, origArgs...)
+	cmd.Args = append([]string{selfExe, CgroupAwaitArg, strconv.Itoa(ackFD), strconv.Itoa(errFD), "--"}, origArgs...)
 
 	err := startFn()
 	_ = ackR.Close()

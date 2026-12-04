@@ -26,7 +26,7 @@ import (
 
 const (
 	CgroupProbeArg = "--cgroup-probe"
-	CgroupWaitArg  = "--cgroup-wait"
+	CgroupAwaitArg = "--cgroup-wait"
 )
 
 var otherCgroupQoSRequested atomic.Bool

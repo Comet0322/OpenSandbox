@@ -46,9 +46,9 @@ func TestInitFlagsJupyterConnectionEnv(t *testing.T) {
 			os.Args = append([]string{previousArgs[0]}, tc.args...)
 			JupyterServerHost, JupyterServerToken = "http://default", "default-token"
 			t.Setenv(jupyterHostEnv, tc.host)
-			t.Setenv(jupyterTokenEnv, "env-token")
+			t.Setenv(jupyterTicketEnv, "env-token")
 			if tc.name == "unset" {
-				t.Setenv(jupyterTokenEnv, "")
+				t.Setenv(jupyterTicketEnv, "")
 			}
 			if tc.wantPanic {
 				require.Panics(t, InitFlags)

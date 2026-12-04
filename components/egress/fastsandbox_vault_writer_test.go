@@ -354,7 +354,7 @@ func TestVaultWriterInitializationPinsHandlerIncarnation(t *testing.T) {
 func TestVaultWriterExchangeResolverMatchesSubject(t *testing.T) {
 	for _, timeout := range []string{"", "5", "invalid"} {
 		t.Run("timeout="+timeout, func(t *testing.T) {
-			t.Setenv(constants.EnvCredentialResolverTimeout, timeout)
+			t.Setenv(constants.EnvGrantResolverTimeout, timeout)
 			srv, owner := writerTestServer(t)
 			require.Equal(t, 200, writerInit(t, srv, owner, true))
 			body := strings.ReplaceAll(exchangeVaultJSON(), "api.internal.example.com", "api.example.com")
@@ -374,7 +374,7 @@ func TestVaultWriterExchangeResolverMatchesSubject(t *testing.T) {
 			require.NotNil(t, writerState(t, srv, owner).Vault)
 			// Reload must enforce the same gate as admission, including on a
 			// file previously admitted under a valid configuration.
-			t.Setenv(constants.EnvCredentialResolverTimeout, "invalid")
+			t.Setenv(constants.EnvGrantResolverTimeout, "invalid")
 			require.Equal(t, 503, writerInit(t, srv, owner, false))
 			require.Error(t, credentialvault.NewSubjectStore().Reload(1, create, srv.vaultValidationPolicy(subject.FromSandboxUID("a"))))
 		})

@@ -187,18 +187,18 @@ func TestBuildMitmdumpEnvHandsOffRevisionIPC(t *testing.T) {
 	env := buildMitmdumpEnv(
 		[]string{
 			"PATH=/usr/bin",
-			revisionIPCTokenEnv + "=stale-secret",
+			revisionIPCTicketEnv + "=stale-secret",
 			revisionIPCSocketEnv + "=/tmp/stale.sock",
 		},
 		"/home/mitmproxy",
 		cfg,
 	)
 	require.Contains(t, env, revisionIPCSocketEnv+"="+cfg.SocketPath)
-	require.Contains(t, env, revisionIPCTokenEnv+"="+cfg.SessionToken)
+	require.Contains(t, env, revisionIPCTicketEnv+"="+cfg.SessionToken)
 	require.Contains(t, env, revisionIPCControlGenerationEnv+"="+cfg.ControlGeneration)
 	require.Contains(t, env, revisionIPCSubjectGenerationEnv+"="+cfg.SubjectGeneration)
 	require.Contains(t, env, revisionIPCMaxSnapshotBytesEnv+"=4096")
-	require.NotContains(t, env, revisionIPCTokenEnv+"=stale-secret")
+	require.NotContains(t, env, revisionIPCTicketEnv+"=stale-secret")
 	require.NotContains(t, env, revisionIPCSocketEnv+"=/tmp/stale.sock")
 }
 
@@ -206,7 +206,7 @@ func TestBuildMitmdumpEnvScrubsDisabledRevisionIPC(t *testing.T) {
 	env := buildMitmdumpEnv(
 		[]string{
 			"PATH=/usr/bin",
-			revisionIPCTokenEnv + "=stale-secret",
+			revisionIPCTicketEnv + "=stale-secret",
 			revisionIPCSocketEnv + "=/tmp/stale.sock",
 		},
 		"/home/mitmproxy",
@@ -454,7 +454,7 @@ func TestRevisionIPCConfigRejectsSslInsecureOnlyForLiveAdmission(t *testing.T) {
 }
 
 func TestStaticPassthroughControlledHandoff(t *testing.T) {
-	name := constants.EnvMitmproxyPassthroughHosts
+	name := constants.EnvMitmproxyBypassHosts
 	base := []string{name + `=["inherited.example"]`, name + `=["duplicate.example"]`, "KEEP=yes"}
 	for _, cfg := range []*RevisionIPCConfig{nil, {}, {LiveAdmission: true}} {
 		env := buildMitmdumpEnv(base, "/tmp", cfg)
@@ -478,7 +478,7 @@ func TestStaticPassthroughNonemptyHandoffAndChainedProxy(t *testing.T) {
 	frozen, err := mitmpassthrough.Parse(`["B.example.com","a.example.com"]`, true)
 	require.NoError(t, err)
 	cfg := RevisionIPCConfig{SocketPath: "/tmp/receiver.sock", SessionToken: strings.Repeat("a", 32), ControlGeneration: "control", SubjectGeneration: "subject", MaxSnapshotBytes: 4096, LiveAdmission: true, TLSCapacity: 64, RequestCapacity: 256, DrainTimeoutSeconds: 30, StaticPassthrough: frozen}
-	name := constants.EnvMitmproxyPassthroughHosts
+	name := constants.EnvMitmproxyBypassHosts
 	for i := 0; i < 2; i++ {
 		env := buildMitmdumpEnv([]string{name + "=bad", name + "=bad-again"}, "/tmp", &cfg)
 		count := 0

@@ -267,7 +267,7 @@ Prerequisites:
 	cmd.Flags().StringVar(&componentsFlag, "components", "all", "Comma-separated components or groups: all, opensandbox, fast-sandbox, or individual component names")
 	cmd.Flags().StringVar(&osbDir, "opensandbox-dir", "", "Path to OpenSandbox source repository (auto-detected from cwd when omitted)")
 	cmd.Flags().StringVar(&fsbDir, "fast-sandbox-dir", "", "Path to fast-sandbox source repository (auto-detected from ../fast-sandbox or .fast-sandbox/src when omitted)")
-	cmd.Flags().StringVar(&registrySecret, "registry-secret", builder.DefaultRegistrySecretName, "Existing Kubernetes dockerconfigjson secret used for ACR authentication")
+	cmd.Flags().StringVar(&registrySecret, "registry-secret", builder.DefaultRegistryAuthName, "Existing Kubernetes dockerconfigjson secret used for ACR authentication")
 	cmd.Flags().StringVar(&registrySecretNS, "registry-secret-namespace", "", "Namespace of --registry-secret (auto-searches build namespace, opensandbox-system, opensandbox-dataplane, default)")
 	cmd.Flags().StringVar(&buildkitImage, "buildkit-image", builder.DefaultBuildKitImage, "BuildKit container image run inside the cluster")
 	cmd.Flags().StringVar(&cacheHostPath, "cache-host-path", "", "Optional node hostPath mounted at /var/lib/buildkit for cross-run BuildKit layer cache")

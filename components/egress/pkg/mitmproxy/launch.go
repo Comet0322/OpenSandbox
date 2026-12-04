@@ -44,7 +44,7 @@ const revisionRuntimeErrorMessage = "credential proxy: invalid revision runtime 
 
 const (
 	revisionIPCSocketEnv            = "OPENSANDBOX_EGRESS_REVISION_IPC_SOCKET"
-	revisionIPCTokenEnv             = "OPENSANDBOX_EGRESS_REVISION_IPC_TOKEN"
+	revisionIPCTicketEnv            = "OPENSANDBOX_EGRESS_REVISION_IPC_TOKEN"
 	revisionIPCControlGenerationEnv = "OPENSANDBOX_EGRESS_REVISION_CONTROL_GENERATION"
 	revisionIPCSubjectGenerationEnv = "OPENSANDBOX_EGRESS_REVISION_SUBJECT_GENERATION"
 	revisionIPCMaxSnapshotBytesEnv  = "OPENSANDBOX_EGRESS_REVISION_MAX_SNAPSHOT_BYTES"
@@ -59,9 +59,9 @@ const (
 var (
 	errInvalidRevisionIPCConfig = errors.New("mitmproxy: invalid revision IPC configuration")
 	revisionIPCEnvNames         = []string{
-		constants.EnvMitmproxyPassthroughHosts,
+		constants.EnvMitmproxyBypassHosts,
 		revisionIPCSocketEnv,
-		revisionIPCTokenEnv,
+		revisionIPCTicketEnv,
 		revisionIPCControlGenerationEnv,
 		revisionIPCSubjectGenerationEnv,
 		revisionIPCMaxSnapshotBytesEnv,
@@ -234,7 +234,7 @@ func buildMitmdumpChildEnv(base []string, home string, cfg Config) []string {
 			// operator-set value for fast-sandbox, so the policy is empty.
 			// parse_handoff treats a missing value as an error, including for
 			// an empty policy, so admission must ship it explicitly.
-			constants.EnvMitmproxyPassthroughHosts+"=[]")
+			constants.EnvMitmproxyBypassHosts+"=[]")
 	}
 	return clean
 }
@@ -415,14 +415,14 @@ func buildMitmdumpEnv(base []string, home string, revisionIPC *RevisionIPCConfig
 	if revisionIPC != nil {
 		env = append(env,
 			revisionIPCSocketEnv+"="+revisionIPC.SocketPath,
-			revisionIPCTokenEnv+"="+revisionIPC.SessionToken,
+			revisionIPCTicketEnv+"="+revisionIPC.SessionToken,
 			revisionIPCControlGenerationEnv+"="+revisionIPC.ControlGeneration,
 			revisionIPCSubjectGenerationEnv+"="+revisionIPC.SubjectGeneration,
 			revisionIPCMaxSnapshotBytesEnv+"="+strconv.Itoa(revisionIPC.MaxSnapshotBytes),
 		)
 		if revisionIPC.LiveAdmission {
 			env = append(env,
-				constants.EnvMitmproxyPassthroughHosts+"="+revisionIPC.StaticPassthrough.JSON(),
+				constants.EnvMitmproxyBypassHosts+"="+revisionIPC.StaticPassthrough.JSON(),
 				revisionIPCTLSCapacityEnv+"="+strconv.Itoa(revisionIPC.TLSCapacity),
 				revisionIPCRequestCapacityEnv+"="+strconv.Itoa(revisionIPC.RequestCapacity),
 				revisionIPCDrainTimeoutSecondsEnv+"="+strconv.Itoa(revisionIPC.DrainTimeoutSeconds),

@@ -52,7 +52,7 @@ const (
 	defaultReadyTimeout      = 10 * time.Minute
 	defaultStateRoot         = "/var/lib/fast-sandbox/firecracker"
 	defaultUblkdSocketPath   = "/run/fast-sandbox/overlaybd/ublkd.sock"
-	defaultOverlayBDCredPath = "/run/fast-sandbox/overlaybd/cred.json"
+	defaultOverlayBDAuthPath = "/run/fast-sandbox/overlaybd/cred.json"
 	defaultProbeImage        = "alpine:3.20"
 	defaultChartPath         = "manifests/charts/opensandbox"
 
@@ -71,7 +71,7 @@ const (
 	ephemeralRegistryTLSSecret       = "opensandbox-bench-registry-tls"
 	ephemeralRegistryCASecret        = "opensandbox-bench-registry-ca"
 	agentRegistrySecretName          = "fast-sandbox-agent-registry"
-	ociPublishSecretName             = "template-oci-publish-secret"
+	ociPublishAuthName               = "template-oci-publish-secret"
 	ephemeralRedisName               = "opensandbox-bench-redis"
 	ephemeralRedisPort               = 6379
 	otelObsNamespace                 = "opensandbox-bench-obs"
@@ -681,7 +681,7 @@ func resolvedPublishSecretName(prof *profile.BenchmarkProfile) string {
 			return name
 		}
 	}
-	return ociPublishSecretName
+	return ociPublishAuthName
 }
 
 // isTransientPollError reports whether err looks like a transient transport or

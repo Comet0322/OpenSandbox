@@ -55,7 +55,7 @@ func (s *recordingFastPathServer) ResolveEndpoint(ctx context.Context, _ *fastpa
 	s.rec(ctx)
 	return &fastpathv2.ResolveEndpointResponse{
 		ProxyEndpoint:        "http://sandbox-proxy:8080",
-		RequiredHeaders:      map[string]string{FastSandboxCredential: "cred-1"},
+		RequiredHeaders:      map[string]string{FastSandboxGrant: "cred-1"},
 		ExpiresAtUnixSeconds: time.Now().Add(time.Minute).Unix(),
 	}, nil
 }

@@ -86,16 +86,16 @@ func startPolicyServer(
 	quarantineOwners ...*revisionQuarantine,
 ) (*http.Server, *policyServer, error) {
 	liveRevision := constants.IsTruthy(os.Getenv(constants.EnvExperimentalRevisionRuntime))
-	rawPassthrough, passthroughPresent := os.LookupEnv(constants.EnvMitmproxyPassthroughHosts)
+	rawPassthrough, passthroughPresent := os.LookupEnv(constants.EnvMitmproxyBypassHosts)
 	if passthroughPresent && !liveRevision {
-		return nil, nil, fmt.Errorf("%s requires %s: %w", constants.EnvMitmproxyPassthroughHosts, constants.EnvExperimentalRevisionRuntime, mitmpassthrough.ErrInvalid)
+		return nil, nil, fmt.Errorf("%s requires %s: %w", constants.EnvMitmproxyBypassHosts, constants.EnvExperimentalRevisionRuntime, mitmpassthrough.ErrInvalid)
 	}
 	staticPassthrough, err := mitmpassthrough.Parse(rawPassthrough, passthroughPresent)
 	if err != nil {
 		return nil, nil, err
 	}
 	if !staticPassthrough.Empty() && strings.TrimSpace(os.Getenv(constants.EnvUpstreamProxy)) != "" {
-		return nil, nil, fmt.Errorf("%s is incompatible with %s: %w", constants.EnvMitmproxyPassthroughHosts, constants.EnvUpstreamProxy, mitmpassthrough.ErrInvalid)
+		return nil, nil, fmt.Errorf("%s is incompatible with %s: %w", constants.EnvMitmproxyBypassHosts, constants.EnvUpstreamProxy, mitmpassthrough.ErrInvalid)
 	}
 	maxEgressRules := maxEgressRulesFromEnv()
 	if maxEgressRules > 0 {
@@ -131,7 +131,7 @@ func startPolicyServer(
 		log.Warnf("credential resolver operator configuration not ready: %v", resolverConfigErr)
 	}
 	handler.credentialVault.SetResolverConfig(resolverConfig)
-	handler.credentialVaultRequireTLS = constants.IsTruthy(os.Getenv(constants.EnvCredentialVaultRequireTLS))
+	handler.credentialVaultRequireTLS = constants.IsTruthy(os.Getenv(constants.EnvGrantVaultRequireTLS))
 	handler.setAlwaysRules(alwaysDeny, alwaysAllow)
 	if liveRevision {
 		handler.mu.Lock()
@@ -156,7 +156,7 @@ func startPolicyServer(
 	var activeSrv *http.Server
 	var cleanupActiveSocket func(context.Context) error
 	if constants.IsTruthy(os.Getenv(constants.EnvMitmproxyTransparent)) {
-		socketPath := envOrDefault(constants.EnvCredentialProxySocket, constants.DefaultCredentialProxySocket)
+		socketPath := envOrDefault(constants.EnvGrantProxySocket, constants.DefaultCredentialProxySocket)
 		_, mitmGID, _, err := mitmproxy.LookupUser(mitmproxy.RunAsUser)
 		if err != nil {
 			return nil, nil, fmt.Errorf("lookup credential proxy user %q: %w", mitmproxy.RunAsUser, err)
@@ -1217,7 +1217,7 @@ func (s *policyServer) authorize(r *http.Request) bool {
 	if s.token == "" {
 		return true
 	}
-	provided := r.Header.Get(constants.EgressAuthTokenHeader)
+	provided := r.Header.Get(constants.EgressAuthTicketHeader)
 	if provided == "" {
 		return false
 	}
@@ -1238,7 +1238,7 @@ func credentialVaultWriteTransportAllowed(r *http.Request) bool {
 	if !remoteIP.IsValid() {
 		return false
 	}
-	for _, raw := range strings.Split(os.Getenv(constants.EnvCredentialVaultTrustedProxyCIDRs), ",") {
+	for _, raw := range strings.Split(os.Getenv(constants.EnvGrantVaultTrustedProxyCIDRs), ",") {
 		raw = strings.TrimSpace(raw)
 		if raw == "" {
 			continue

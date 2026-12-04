@@ -28,12 +28,12 @@ import (
 )
 
 func browserPTYProtocols(token string) string {
-	return model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTokenPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
+	return model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
 }
 
 func TestPTYSubprotocolAuthentication(t *testing.T) {
 	const token = "a/token+with=separators"
-	credential := model.PTYWebSocketTokenPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
+	credential := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
 	for _, useBinding := range []bool{false, true} {
 		mode := "startup-token"
 		var runtimeBinding *binding.RuntimeBinding
@@ -62,11 +62,11 @@ func TestPTYSubprotocolAuthentication(t *testing.T) {
 				{name: "missing token", upgrade: true, want: 401},
 				{name: "wrong token", protocols: []string{browserPTYProtocols("wrong")}, upgrade: true, want: 401},
 				{name: "empty token", protocols: []string{browserPTYProtocols("")}, upgrade: true, want: 401},
-				{name: "invalid base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTokenPrefix + "%%%"}, upgrade: true, want: 401},
-				{name: "padded base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTokenPrefix + "dA=="}, upgrade: true, want: 401},
-				{name: "noncanonical base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTokenPrefix + "dB"}, upgrade: true, want: 401},
+				{name: "invalid base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "%%%"}, upgrade: true, want: 401},
+				{name: "padded base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "dA=="}, upgrade: true, want: 401},
+				{name: "noncanonical base64", protocols: []string{model.PTYWebSocketProtocol + ", " + model.PTYWebSocketTicketPrefix + "dB"}, upgrade: true, want: 401},
 				{name: "duplicate token", protocols: []string{browserPTYProtocols(token), credential}, upgrade: true, want: 401},
-				{name: "conflicting tokens", protocols: []string{browserPTYProtocols(token), model.PTYWebSocketTokenPrefix + "dA"}, upgrade: true, want: 401},
+				{name: "conflicting tokens", protocols: []string{browserPTYProtocols(token), model.PTYWebSocketTicketPrefix + "dA"}, upgrade: true, want: 401},
 				{name: "missing application protocol", protocols: []string{credential}, upgrade: true, want: 401},
 				{name: "header only unchanged", header: stringPointer(token), upgrade: true, want: 200},
 				{name: "header wins", header: stringPointer(token), protocols: []string{browserPTYProtocols("wrong")}, upgrade: true, want: 200},
@@ -85,7 +85,7 @@ func TestPTYSubprotocolAuthentication(t *testing.T) {
 					handler := func(ctx *gin.Context) {
 						if ctx.FullPath() == "/pty/:sessionId/ws" && tt.upgrade {
 							for _, value := range ctx.Request.Header.Values("Sec-WebSocket-Protocol") {
-								require.NotContains(t, value, model.PTYWebSocketTokenPrefix)
+								require.NotContains(t, value, model.PTYWebSocketTicketPrefix)
 							}
 						}
 						ctx.Status(http.StatusOK)
@@ -106,7 +106,7 @@ func TestPTYSubprotocolAuthentication(t *testing.T) {
 						req.Header.Add("Sec-WebSocket-Protocol", protocol)
 					}
 					if tt.header != nil {
-						req.Header.Set(model.ApiAccessTokenHeader, *tt.header)
+						req.Header.Set(model.ApiAccessTicketHeader, *tt.header)
 					}
 					if tt.upgrade {
 						req.Header.Set("Connection", "Upgrade")

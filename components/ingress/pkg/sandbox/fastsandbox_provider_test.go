@@ -91,7 +91,7 @@ func TestFastSandboxProviderMatchesPythonWireContractOverGRPC(t *testing.T) {
 	info, err := provider.ResolveEndpoint(ctx, EndpointTarget{Namespace: "tenant-a", SandboxID: "sandbox-123", Port: ExecdPort})
 	require.NoError(t, err)
 	require.Equal(t, "http://fastlet:5780/v1/sandboxes/uid-123/ports/44772", info.UpstreamURL)
-	require.Equal(t, "issued-credential", info.UpstreamHeaders.Get(FastSandboxCredential))
+	require.Equal(t, "issued-credential", info.UpstreamHeaders.Get(FastSandboxGrant))
 	require.Equal(t, time.Unix(2_000_000_060, 0), info.ExpiresAt)
 }
 
@@ -131,7 +131,7 @@ func (f *fakeFastPathResolver) ResolveEndpoint(_ context.Context, request *fastp
 	namespace := request.GetSandbox().GetNamespacedName().GetNamespace()
 	return &fastpathv2.ResolveEndpointResponse{
 		ProxyEndpoint:        "http://sandbox-proxy:8080/v2/" + namespace,
-		RequiredHeaders:      map[string]string{FastSandboxCredential: "credential-" + namespace},
+		RequiredHeaders:      map[string]string{FastSandboxGrant: "credential-" + namespace},
 		ExpiresAtUnixSeconds: f.now.Add(time.Minute).Unix(),
 	}, nil
 }
@@ -146,7 +146,7 @@ func TestFastSandboxProviderMapsTargetsAndCachesByNamespace(t *testing.T) {
 		target := EndpointTarget{Namespace: namespace, SandboxID: "same-id", Port: ExecdPort}
 		info, err := provider.ResolveEndpoint(context.Background(), target)
 		require.NoError(t, err)
-		require.Equal(t, "credential-"+namespace, info.UpstreamHeaders.Get(FastSandboxCredential))
+		require.Equal(t, "credential-"+namespace, info.UpstreamHeaders.Get(FastSandboxGrant))
 		_, err = provider.ResolveEndpoint(context.Background(), target)
 		require.NoError(t, err)
 	}
@@ -205,11 +205,11 @@ func TestFastSandboxProviderInvalidateIfCurrentPreservesReplacement(t *testing.T
 	target := EndpointTarget{Namespace: "tenant-a", SandboxID: "sandbox", Port: ExecdPort}
 	old := EndpointInfo{
 		UpstreamURL:     "http://old-fastlet:5780/route",
-		UpstreamHeaders: http.Header{FastSandboxCredential: {"old-credential"}},
+		UpstreamHeaders: http.Header{FastSandboxGrant: {"old-credential"}},
 	}
 	current := EndpointInfo{
 		UpstreamURL:     "http://new-fastlet:5780/route",
-		UpstreamHeaders: http.Header{FastSandboxCredential: {"new-credential"}},
+		UpstreamHeaders: http.Header{FastSandboxGrant: {"new-credential"}},
 	}
 	provider.cache[target] = current
 
@@ -264,7 +264,7 @@ func TestFastSandboxProviderRejectsMissingCredential(t *testing.T) {
 	_, err := provider.ResolveEndpoint(context.Background(), EndpointTarget{Namespace: "tenant-a", SandboxID: "sb", Port: 8080})
 	require.EqualError(t, err, "FastPath returned an invalid route credential")
 	detailed := err.(interface{ InternalCause() error })
-	require.EqualError(t, detailed.InternalCause(), fmt.Sprintf("FastPath response is missing %s", FastSandboxCredential))
+	require.EqualError(t, detailed.InternalCause(), fmt.Sprintf("FastPath response is missing %s", FastSandboxGrant))
 }
 
 func TestFastSandboxProviderAcceptsCaseInsensitiveCredentialHeader(t *testing.T) {
@@ -278,7 +278,7 @@ func TestFastSandboxProviderAcceptsCaseInsensitiveCredentialHeader(t *testing.T)
 	provider := NewFastSandboxProviderWithResolver(resolver, time.Second, fastpathv2.EndpointAccessMode_DIRECT_FASTLET_PROXY)
 	info, err := provider.ResolveEndpoint(context.Background(), EndpointTarget{Namespace: "tenant-a", SandboxID: "sb", Port: ExecdPort})
 	require.NoError(t, err)
-	require.Equal(t, "credential", info.UpstreamHeaders.Get(FastSandboxCredential))
+	require.Equal(t, "credential", info.UpstreamHeaders.Get(FastSandboxGrant))
 }
 
 func TestFastSandboxProviderRejectsDuplicateCredentialHeaders(t *testing.T) {
@@ -286,7 +286,7 @@ func TestFastSandboxProviderRejectsDuplicateCredentialHeaders(t *testing.T) {
 		return &fastpathv2.ResolveEndpointResponse{
 			ProxyEndpoint: "http://fastlet-proxy:5780/v2/sandboxes/uid/components/execd",
 			RequiredHeaders: map[string]string{
-				FastSandboxCredential:             "credential",
+				FastSandboxGrant:                  "credential",
 				"x-fast-sandbox-route-credential": "",
 			},
 			ExpiresAtUnixSeconds: time.Now().Add(time.Minute).Unix(),
@@ -304,8 +304,8 @@ func TestFastSandboxProviderRejectsUnsupportedRequiredHeaders(t *testing.T) {
 				return &fastpathv2.ResolveEndpointResponse{
 					ProxyEndpoint: "http://fastlet-proxy:5780/v2/sandboxes/uid/components/execd",
 					RequiredHeaders: map[string]string{
-						FastSandboxCredential: "credential",
-						header:                "unexpected",
+						FastSandboxGrant: "credential",
+						header:           "unexpected",
 					},
 					ExpiresAtUnixSeconds: time.Now().Add(time.Minute).Unix(),
 				}, nil
@@ -323,7 +323,7 @@ func TestFastSandboxProviderRejectsNearExpiryCredential(t *testing.T) {
 	resolver := fastPathResolverFunc(func(context.Context, *fastpathv2.ResolveEndpointRequest, ...grpc.CallOption) (*fastpathv2.ResolveEndpointResponse, error) {
 		return &fastpathv2.ResolveEndpointResponse{
 			ProxyEndpoint:        "http://fastlet-proxy:5780/v2/sandboxes/uid/components/execd",
-			RequiredHeaders:      map[string]string{FastSandboxCredential: "credential"},
+			RequiredHeaders:      map[string]string{FastSandboxGrant: "credential"},
 			ExpiresAtUnixSeconds: time.Now().Add(3 * time.Second).Unix(),
 		}, nil
 	})
@@ -351,7 +351,7 @@ func TestFastSandboxProviderDoesNotExposeInvalidProxyEndpoint(t *testing.T) {
 			resolver := fastPathResolverFunc(func(context.Context, *fastpathv2.ResolveEndpointRequest, ...grpc.CallOption) (*fastpathv2.ResolveEndpointResponse, error) {
 				return &fastpathv2.ResolveEndpointResponse{
 					ProxyEndpoint:        internalEndpoint,
-					RequiredHeaders:      map[string]string{FastSandboxCredential: "credential"},
+					RequiredHeaders:      map[string]string{FastSandboxGrant: "credential"},
 					ExpiresAtUnixSeconds: time.Now().Add(time.Minute).Unix(),
 				}, nil
 			})

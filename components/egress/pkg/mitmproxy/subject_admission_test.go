@@ -22,15 +22,15 @@ func TestSubjectAdmissionStaticPassthroughHandoff(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(`{"TLSAdmission":true,"TLSCapacity":32,"ProcessTLSCapacity":131072,"DrainTimeoutSeconds":30}`), &cfg))
 	child, err := WithSubjectRevision(Config{}, cfg)
 	require.NoError(t, err)
-	env := buildMitmdumpChildEnv([]string{constants.EnvMitmproxyPassthroughHosts + `=["stale.example"]`}, "/home", child)
-	require.Contains(t, env, constants.EnvMitmproxyPassthroughHosts+"=[]")
-	require.NotContains(t, env, constants.EnvMitmproxyPassthroughHosts+`=["stale.example"]`)
+	env := buildMitmdumpChildEnv([]string{constants.EnvMitmproxyBypassHosts + `=["stale.example"]`}, "/home", child)
+	require.Contains(t, env, constants.EnvMitmproxyBypassHosts+"=[]")
+	require.NotContains(t, env, constants.EnvMitmproxyBypassHosts+`=["stale.example"]`)
 
 	disabled, err := WithSubjectRevision(Config{}, subjectLaunchHandoff())
 	require.NoError(t, err)
 	off := buildMitmdumpChildEnv(nil, "/home", disabled)
 	for _, value := range off {
-		require.False(t, strings.HasPrefix(value, constants.EnvMitmproxyPassthroughHosts+"="),
+		require.False(t, strings.HasPrefix(value, constants.EnvMitmproxyBypassHosts+"="),
 			"the disabled path must not introduce a static passthrough reader")
 	}
 }

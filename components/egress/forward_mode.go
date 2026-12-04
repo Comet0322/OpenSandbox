@@ -61,7 +61,7 @@ func forwardModeFromEnv(profile string) (*forwardMode, error) {
 			return nil, fmt.Errorf("%s is incompatible with %s=%s", key, constants.EnvEgressMode, constants.PolicyForward)
 		}
 	}
-	for _, key := range []string{constants.EnvMitmproxyPassthroughHosts, constants.EnvNameserverExempt, constants.EnvEgressRules} {
+	for _, key := range []string{constants.EnvMitmproxyBypassHosts, constants.EnvNameserverExempt, constants.EnvEgressRules} {
 		if _, present := os.LookupEnv(key); present {
 			return nil, fmt.Errorf("%s is incompatible with %s=%s", key, constants.EnvEgressMode, constants.PolicyForward)
 		}

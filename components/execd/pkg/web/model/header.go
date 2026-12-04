@@ -15,5 +15,5 @@
 package model
 
 const (
-	ApiAccessTokenHeader = "X-EXECD-ACCESS-TOKEN"
+	ApiAccessTicketHeader = "X-EXECD-ACCESS-TOKEN"
 )

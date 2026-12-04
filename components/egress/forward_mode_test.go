@@ -70,7 +70,7 @@ func TestForwardModeFromEnvFailsClosed(t *testing.T) {
 		"transparent mitm":     func(t *testing.T) { t.Setenv(constants.EnvMitmproxyTransparent, "true") },
 		"ssl insecure":         func(t *testing.T) { t.Setenv(constants.EnvMitmproxySslInsecure, "true") },
 		"revision runtime":     func(t *testing.T) { t.Setenv(constants.EnvExperimentalRevisionRuntime, "1") },
-		"passthrough hosts":    func(t *testing.T) { t.Setenv(constants.EnvMitmproxyPassthroughHosts, "") },
+		"passthrough hosts":    func(t *testing.T) { t.Setenv(constants.EnvMitmproxyBypassHosts, "") },
 		"nameserver exempt":    func(t *testing.T) { t.Setenv(constants.EnvNameserverExempt, "10.0.0.2") },
 		"local policy rules":   func(t *testing.T) { t.Setenv(constants.EnvEgressRules, `{"defaultAction":"allow"}`) },
 		"unreadable extra CA": func(t *testing.T) {

@@ -83,7 +83,7 @@ func TestCredentialVaultActiveTCPAlwaysForbidden(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/credential-vault/_active", nil)
 	req.RemoteAddr = "127.0.0.1:4321"
-	req.Header.Set(constants.EgressAuthTokenHeader, "public-egress-token")
+	req.Header.Set(constants.EgressAuthTicketHeader, "public-egress-token")
 	w := httptest.NewRecorder()
 
 	srv.handleCredentialVaultSubresource(w, req)
@@ -417,7 +417,7 @@ func TestCredentialVaultWriteRequiresTLSOrLoopback(t *testing.T) {
 func TestCredentialVaultWriteAllowsForwardedProto(t *testing.T) {
 	t.Setenv(constants.EnvMitmproxyTransparent, "true")
 	t.Setenv(constants.EnvEgressMode, constants.PolicyDnsNft)
-	t.Setenv(constants.EnvCredentialVaultTrustedProxyCIDRs, "198.51.100.0/24")
+	t.Setenv(constants.EnvGrantVaultTrustedProxyCIDRs, "198.51.100.0/24")
 	initial := testCredentialVaultPolicy(t, `{"defaultAction":"deny","egress":[{"action":"allow","target":"code.example.com"}]}`)
 	srv := &policyServer{
 		proxy:                     &stubProxy{updated: initial},
@@ -437,7 +437,7 @@ func TestCredentialVaultWriteAllowsForwardedProto(t *testing.T) {
 func TestCredentialVaultWriteRejectsForwardedProtoFromUntrustedPeer(t *testing.T) {
 	t.Setenv(constants.EnvMitmproxyTransparent, "true")
 	t.Setenv(constants.EnvEgressMode, constants.PolicyDnsNft)
-	t.Setenv(constants.EnvCredentialVaultTrustedProxyCIDRs, "203.0.113.0/24")
+	t.Setenv(constants.EnvGrantVaultTrustedProxyCIDRs, "203.0.113.0/24")
 	initial := testCredentialVaultPolicy(t, `{"defaultAction":"deny","egress":[{"action":"allow","target":"code.example.com"}]}`)
 	srv := &policyServer{
 		proxy:                     &stubProxy{updated: initial},
@@ -689,7 +689,7 @@ func TestCredentialVaultExchangeConflictAndPreconditionHandler(t *testing.T) {
 // OSEP-0025 T4: the D13 capability gate must bite through the HTTP handler
 // when the operator resolver env is not ready, and pass once it is.
 func TestCredentialVaultExchangeCapabilityGateHandler(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverTimeout, "0")
+	t.Setenv(constants.EnvGrantResolverTimeout, "0")
 	srv := newExchangeHandlerServer(t)
 
 	gated := doVaultJSON(t, srv, http.MethodPost, exchangeVaultJSON())
@@ -717,7 +717,7 @@ func TestCredentialVaultExchangeCapabilityGateHandler(t *testing.T) {
 	require.Contains(t, patchGated.Body.String(), "credential resolver operator configuration")
 
 	// Once the operator env parses, the same create passes.
-	t.Setenv(constants.EnvCredentialResolverTimeout, "5")
+	t.Setenv(constants.EnvGrantResolverTimeout, "5")
 	ready := newExchangeHandlerServer(t)
 	passed := doVaultJSON(t, ready, http.MethodPost, exchangeVaultJSON())
 	require.Equal(t, http.StatusCreated, passed.Code)
@@ -760,7 +760,7 @@ func TestCredentialVaultLiveRevisionRuntimeExchangeHandler(t *testing.T) {
 	for _, timeout := range []string{"5", "", "invalid"} {
 		t.Run("timeout="+timeout, func(t *testing.T) {
 			liveWriteFixtureEnv(t)
-			t.Setenv(constants.EnvCredentialResolverTimeout, timeout)
+			t.Setenv(constants.EnvGrantResolverTimeout, timeout)
 			gate := mitmproxy.NewHealthGate()
 			gate.SetReady(true)
 			store := credentialvault.NewLiveStore(gate, func() bool { return true }, mitmpassthrough.Config{})

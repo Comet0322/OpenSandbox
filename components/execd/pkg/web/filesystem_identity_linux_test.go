@@ -308,7 +308,7 @@ func TestFilesystemIdentityRequiresAuthentication(t *testing.T) {
 	router.ServeHTTP(response, request)
 	require.Equal(t, http.StatusUnauthorized, response.Code)
 	request = httptest.NewRequest(http.MethodGet, "/v1/filesystem/4294967295/0/files/info", nil)
-	request.Header.Set(model.ApiAccessTokenHeader, "secret-token")
+	request.Header.Set(model.ApiAccessTicketHeader, "secret-token")
 	response = httptest.NewRecorder()
 	router.ServeHTTP(response, request)
 	require.Equal(t, http.StatusBadRequest, response.Code)

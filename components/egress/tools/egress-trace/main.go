@@ -44,7 +44,7 @@ const (
 	dnsProxyAddr  = "127.0.0.1:15353"
 	nftTableName  = "opensandbox"
 	authHeader    = "OPENSANDBOX-EGRESS-AUTH"
-	tokenEnv      = "OPENSANDBOX_EGRESS_TOKEN"
+	ticketEnv     = "OPENSANDBOX_EGRESS_TOKEN"
 	httpAddrEnv   = "OPENSANDBOX_EGRESS_HTTP_ADDR"
 	probeTimeout  = 3 * time.Second
 	policyTimeout = 2 * time.Second
@@ -132,7 +132,7 @@ func fetchPolicy(addr string) (*PolicyStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tok := os.Getenv(tokenEnv); tok != "" {
+	if tok := os.Getenv(ticketEnv); tok != "" {
 		req.Header.Set(authHeader, tok)
 	}
 	resp, err := http.DefaultClient.Do(req)

@@ -116,7 +116,7 @@ func newResolveHandler(access ResolveAccessFunc, fastSandbox bool) *ResolveHandl
 		clients:   make(map[string]ResolverClient),
 	}
 	if fastSandbox {
-		h.sandboxLimit = constants.EnvIntRange(constants.EnvFSBCredentialResolverMaxConcurrencyPerSandbox, 0, 1, globalLimit-1)
+		h.sandboxLimit = constants.EnvIntRange(constants.EnvFSBGrantResolverMaxConcurrencyPerSandbox, 0, 1, globalLimit-1)
 		if h.sandboxLimit > 0 {
 			h.sandboxSlots = make(map[string]*sandboxResolveSlots)
 		}
@@ -1119,11 +1119,11 @@ func resolveFingerprint(binding Binding, credentialRaw json.RawMessage) [sha256.
 func ResolverConfigFromEnv() (ResolverConfig, error) {
 	config := ResolverConfig{TimeoutConfigured: true}
 	var diag error
-	if raw := strings.TrimSpace(os.Getenv(constants.EnvCredentialResolverTimeout)); raw != "" {
+	if raw := strings.TrimSpace(os.Getenv(constants.EnvGrantResolverTimeout)); raw != "" {
 		seconds, err := strconv.Atoi(raw)
 		if err != nil || seconds < 1 || seconds > 120 {
 			config.TimeoutConfigured = false
-			diag = fmt.Errorf("%s value is not an integer in [1,120]", constants.EnvCredentialResolverTimeout)
+			diag = fmt.Errorf("%s value is not an integer in [1,120]", constants.EnvGrantResolverTimeout)
 		}
 	}
 	return config, diag

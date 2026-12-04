@@ -141,7 +141,7 @@ func fsbInfo(backendURL string) *sandbox.EndpointInfo {
 	return &sandbox.EndpointInfo{
 		UpstreamURL: backendURL,
 		UpstreamHeaders: http.Header{
-			sandbox.FastSandboxCredential: []string{"issued-credential"},
+			sandbox.FastSandboxGrant: []string{"issued-credential"},
 		},
 	}
 }

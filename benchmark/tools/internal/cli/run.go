@@ -262,10 +262,10 @@ then the worker result); the worker's exit code is propagated (2 = suite or audi
 			"--server", effectiveServer,
 		}
 		if apiKey != "" {
-			if err := rem.InjectBytes(ctx, ns, podName, []byte(apiKey), runner.DefaultRemoteAPIKeyPath, 0o600); err != nil {
+			if err := rem.InjectBytes(ctx, ns, podName, []byte(apiKey), runner.DefaultRemoteAuthFilePath, 0o600); err != nil {
 				return err
 			}
-			workerArgs = append(workerArgs, "--api-key-file", runner.DefaultRemoteAPIKeyPath)
+			workerArgs = append(workerArgs, "--api-key-file", runner.DefaultRemoteAuthFilePath)
 		}
 		if runID != "" {
 			workerArgs = append(workerArgs, "--run-id", runID)

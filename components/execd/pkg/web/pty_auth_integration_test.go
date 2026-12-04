@@ -53,7 +53,7 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 		req, err := http.NewRequest(http.MethodPost, proxy.URL+"/pty", strings.NewReader(`{"command":"/bin/sh"}`))
 		require.NoError(t, err)
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set(model.ApiAccessTokenHeader, token)
+		req.Header.Set(model.ApiAccessTicketHeader, token)
 		resp, err := proxy.Client().Do(req)
 		require.NoError(t, err)
 		defer resp.Body.Close()
@@ -64,13 +64,13 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 		t.Cleanup(func() { _ = runner.DeletePTYSession(created.SessionID) })
 		return created.SessionID
 	}
-	credential := model.PTYWebSocketTokenPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
+	credential := model.PTYWebSocketTicketPrefix + base64.RawURLEncoding.EncodeToString([]byte(token))
 	protocols := []string{model.PTYWebSocketProtocol, credential}
 	wsURL := "ws" + strings.TrimPrefix(proxy.URL, "http")
 	id := createSession()
 	for _, offered := range [][]string{
 		nil,
-		{model.PTYWebSocketProtocol, model.PTYWebSocketTokenPrefix + "d3Jvbmc"},
+		{model.PTYWebSocketProtocol, model.PTYWebSocketTicketPrefix + "d3Jvbmc"},
 		{model.PTYWebSocketProtocol, credential, credential},
 		{credential},
 	} {
@@ -134,8 +134,8 @@ func TestPTYBrowserWebSocketHandshake(t *testing.T) {
 	}
 
 	// Header-only SDK/CLI clients still attach without any subprotocol.
-	dial(createSession(), "", nil, http.Header{model.ApiAccessTokenHeader: []string{token}})
+	dial(createSession(), "", nil, http.Header{model.ApiAccessTicketHeader: []string{token}})
 	// An explicitly valid header wins over a different, well-formed protocol token.
-	dial(createSession(), "", []string{model.PTYWebSocketProtocol, model.PTYWebSocketTokenPrefix + "d3Jvbmc"},
-		http.Header{model.ApiAccessTokenHeader: []string{token}})
+	dial(createSession(), "", []string{model.PTYWebSocketProtocol, model.PTYWebSocketTicketPrefix + "d3Jvbmc"},
+		http.Header{model.ApiAccessTicketHeader: []string{token}})
 }

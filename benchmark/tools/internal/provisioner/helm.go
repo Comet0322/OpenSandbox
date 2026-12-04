@@ -77,7 +77,7 @@ func BuildHelmValues(prof *profile.BenchmarkProfile) map[string]any {
 
 	publishSecret := strings.TrimSpace(prof.Stack.Template.PublishSecretRef)
 	if publishSecret == "" {
-		publishSecret = ociPublishSecretName
+		publishSecret = ociPublishAuthName
 	}
 
 	otelEnabled := tracingEnabled(prof)

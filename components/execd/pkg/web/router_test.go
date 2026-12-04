@@ -101,7 +101,7 @@ func doJSONRequest(t *testing.T, r *gin.Engine, method, path, token, body string
 		req = httptest.NewRequest(method, path, nil)
 	}
 	if token != "" {
-		req.Header.Set(model.ApiAccessTokenHeader, token)
+		req.Header.Set(model.ApiAccessTicketHeader, token)
 	}
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)

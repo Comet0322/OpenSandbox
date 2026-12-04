@@ -1440,7 +1440,7 @@ func (p *OverlayBDProvisioner) cleanStaleOverlayBDCredentials(ctx context.Contex
 	}
 
 	poolProbeCmd := []string{"sh", "-ec", fmt.Sprintf("curl -fsS --max-time 2 --unix-socket %s http://localhost/v1/pool", defaultUblkdSocketPath)}
-	rmCmd := []string{"sh", "-ec", fmt.Sprintf("if [ -f %s ]; then rm -f %s && echo REMOVED; else echo ABSENT; fi", defaultOverlayBDCredPath, defaultOverlayBDCredPath)}
+	rmCmd := []string{"sh", "-ec", fmt.Sprintf("if [ -f %s ]; then rm -f %s && echo REMOVED; else echo ABSENT; fi", defaultOverlayBDAuthPath, defaultOverlayBDAuthPath)}
 
 	for _, pod := range pods.Items {
 		if pod.Status.Phase != corev1.PodRunning {
@@ -1473,7 +1473,7 @@ func (p *OverlayBDProvisioner) cleanStaleOverlayBDCredentials(ctx context.Contex
 		}
 		if strings.TrimSpace(stdout) == "REMOVED" {
 			rc.logger.Info("removed stale host overlaybd cred.json",
-				"node", pod.Spec.NodeName, "pod", pod.Name, "container", container, "path", defaultOverlayBDCredPath)
+				"node", pod.Spec.NodeName, "pod", pod.Name, "container", container, "path", defaultOverlayBDAuthPath)
 		}
 	}
 	return nil

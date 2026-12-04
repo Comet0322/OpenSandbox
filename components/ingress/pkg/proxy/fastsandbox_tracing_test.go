@@ -47,7 +47,7 @@ func (s *proxyTraceFastPathServer) ResolveEndpoint(ctx context.Context, _ *fastp
 	}
 	return &fastpathv2.ResolveEndpointResponse{
 		ProxyEndpoint:        s.upstreamURL,
-		RequiredHeaders:      map[string]string{sandbox.FastSandboxCredential: "cred-1"},
+		RequiredHeaders:      map[string]string{sandbox.FastSandboxGrant: "cred-1"},
 		ExpiresAtUnixSeconds: time.Now().Add(time.Minute).Unix(),
 	}, nil
 }

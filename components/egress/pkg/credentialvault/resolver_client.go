@@ -261,7 +261,7 @@ func parseResolverEndpoint(endpoint string) (*parsedResolverEndpoint, error) {
 // the default.
 func ResolverTimeoutFromEnv() time.Duration {
 	seconds := constants.EnvIntRange(
-		constants.EnvCredentialResolverTimeout,
+		constants.EnvGrantResolverTimeout,
 		constants.DefaultCredentialResolverTimeoutSeconds,
 		1, 120,
 	)
@@ -272,7 +272,7 @@ func ResolverTimeoutFromEnv() time.Duration {
 // the default.
 func ResolverMaxConcurrencyFromEnv() int {
 	return constants.EnvIntRange(
-		constants.EnvCredentialResolverMaxConcurrency,
+		constants.EnvGrantResolverMaxConcurrency,
 		constants.DefaultCredentialResolverMaxConcurrency,
 		1, 1024,
 	)

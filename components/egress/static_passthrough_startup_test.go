@@ -30,7 +30,7 @@ func TestStaticPassthroughStartupRejectsBeforeRecovery(t *testing.T) {
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			t.Setenv(constants.EnvExperimentalRevisionRuntime, item.live)
-			t.Setenv(constants.EnvMitmproxyPassthroughHosts, item.raw)
+			t.Setenv(constants.EnvMitmproxyBypassHosts, item.raw)
 			t.Setenv(constants.EnvUpstreamProxy, item.upstream)
 			// Nil collaborators would panic if startup reached policy recovery or serving.
 			srv, handler, err := startPolicyServer(nil, nil, "dns+nft", "127.0.0.1:0", "", nil, "", nil, nil, nil)
@@ -44,7 +44,7 @@ func TestStaticPassthroughStartupRejectsBeforeRecovery(t *testing.T) {
 			require.NotContains(t, err.Error(), "proxy.example")
 			require.Nil(t, srv)
 			require.Nil(t, handler)
-			require.Contains(t, err.Error(), constants.EnvMitmproxyPassthroughHosts)
+			require.Contains(t, err.Error(), constants.EnvMitmproxyBypassHosts)
 			require.NotContains(t, err.Error(), "private.example.com")
 		})
 	}

@@ -72,7 +72,7 @@ func runInternalSubcommand(args []string) (int, bool) {
 		return 0, true
 	case runtime.CgroupProbeArg:
 		return 0, true
-	case runtime.CgroupWaitArg:
+	case runtime.CgroupAwaitArg:
 		if err := runtime.RunCgroupWaitHelper(args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1, true

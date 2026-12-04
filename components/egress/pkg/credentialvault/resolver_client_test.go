@@ -95,18 +95,18 @@ func TestParseResolverEndpoint(t *testing.T) {
 }
 
 func TestResolverEnvDefaults(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverTimeout, "")
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "")
+	t.Setenv(constants.EnvGrantResolverTimeout, "")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "")
 	require.Equal(t, 2*time.Second, ResolverTimeoutFromEnv())
 	require.Equal(t, constants.DefaultCredentialResolverMaxConcurrency, ResolverMaxConcurrencyFromEnv())
 
-	t.Setenv(constants.EnvCredentialResolverTimeout, "5")
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "8")
+	t.Setenv(constants.EnvGrantResolverTimeout, "5")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "8")
 	require.Equal(t, 5*time.Second, ResolverTimeoutFromEnv())
 	require.Equal(t, 8, ResolverMaxConcurrencyFromEnv())
 
-	t.Setenv(constants.EnvCredentialResolverTimeout, "bogus")
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "-3")
+	t.Setenv(constants.EnvGrantResolverTimeout, "bogus")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "-3")
 	require.Equal(t, 2*time.Second, ResolverTimeoutFromEnv())
 	require.Equal(t, constants.DefaultCredentialResolverMaxConcurrency, ResolverMaxConcurrencyFromEnv())
 }

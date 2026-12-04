@@ -49,7 +49,7 @@ const (
 	DefaultRunnerContainerName      = "runner"
 	DefaultRemoteBinaryPath         = "/tmp/opensandbox-bench"
 	DefaultRemoteProfilePath        = "/tmp/bench-profile.yaml"
-	DefaultRemoteAPIKeyPath         = "/tmp/.opensandbox-api-key"
+	DefaultRemoteAuthFilePath       = "/tmp/.opensandbox-api-key"
 	DefaultRemoteBundleDir          = "/tmp/run-bundle"
 	FirecrackerNodeLabelKey         = "fast-sandbox.io/firecracker-node"
 	RunnerSpecHashAnnotation        = "bench.opensandbox.io/runner-spec-hash"

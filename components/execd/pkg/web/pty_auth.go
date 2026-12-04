@@ -33,9 +33,9 @@ func ptyWebSocketAccessToken(r *http.Request) (string, bool) {
 	for _, value := range r.Header.Values(header) {
 		for _, part := range strings.Split(value, ",") {
 			protocol := strings.TrimSpace(part)
-			if strings.HasPrefix(protocol, model.PTYWebSocketTokenPrefix) {
+			if strings.HasPrefix(protocol, model.PTYWebSocketTicketPrefix) {
 				credentialCount++
-				encoded = strings.TrimPrefix(protocol, model.PTYWebSocketTokenPrefix)
+				encoded = strings.TrimPrefix(protocol, model.PTYWebSocketTicketPrefix)
 				continue
 			}
 			if protocol == model.PTYWebSocketProtocol {

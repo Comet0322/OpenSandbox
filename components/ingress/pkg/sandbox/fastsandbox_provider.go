@@ -39,12 +39,12 @@ const (
 	EgressPort = 18080
 
 	// FastPath proxy response headers.
-	FastSandboxCredential = "X-Fast-Sandbox-Route-Credential"
+	FastSandboxGrant      = "X-Fast-Sandbox-Route-Credential"
 	FastSandboxProxyError = "X-Fast-Sandbox-Proxy-Error"
 
 	// Proxy-error values marking a stale or otherwise unusable cached route.
 	fastSandboxStaleRoute     = "stale_route"
-	fastSandboxCredentialFail = "credential_rejected"
+	fastSandboxGrantFail      = "credential_rejected"
 	fastSandboxRouteMissing   = "route_unavailable"
 	fastSandboxUpstreamFailed = "upstream_unavailable"
 
@@ -312,7 +312,7 @@ func (p *FastSandboxProvider) InvalidateIfCurrent(target EndpointTarget, expecte
 
 func sameEndpointRoute(current, expected EndpointInfo) bool {
 	return current.UpstreamURL == expected.UpstreamURL &&
-		current.UpstreamHeaders.Get(FastSandboxCredential) == expected.UpstreamHeaders.Get(FastSandboxCredential)
+		current.UpstreamHeaders.Get(FastSandboxGrant) == expected.UpstreamHeaders.Get(FastSandboxGrant)
 }
 
 func (p *FastSandboxProvider) cached(target EndpointTarget) (EndpointInfo, bool) {
@@ -359,7 +359,7 @@ func (p *FastSandboxProvider) endpointInfo(response *fastpathv2.ResolveEndpointR
 	credential := ""
 	seenCredential := false
 	for name, value := range response.RequiredHeaders {
-		if !strings.EqualFold(name, FastSandboxCredential) {
+		if !strings.EqualFold(name, FastSandboxGrant) {
 			return nil, &fastPathResolutionError{
 				public: errors.New("FastPath returned unsupported required headers"),
 				cause:  fmt.Errorf("FastPath returned unsupported required header %q", name),
@@ -368,7 +368,7 @@ func (p *FastSandboxProvider) endpointInfo(response *fastpathv2.ResolveEndpointR
 		if seenCredential {
 			return nil, &fastPathResolutionError{
 				public: errors.New("FastPath returned duplicate route credentials"),
-				cause:  fmt.Errorf("FastPath returned duplicate %s headers", FastSandboxCredential),
+				cause:  fmt.Errorf("FastPath returned duplicate %s headers", FastSandboxGrant),
 			}
 		}
 		seenCredential = true
@@ -377,11 +377,11 @@ func (p *FastSandboxProvider) endpointInfo(response *fastpathv2.ResolveEndpointR
 	if credential == "" {
 		return nil, &fastPathResolutionError{
 			public: errors.New("FastPath returned an invalid route credential"),
-			cause:  fmt.Errorf("FastPath response is missing %s", FastSandboxCredential),
+			cause:  fmt.Errorf("FastPath response is missing %s", FastSandboxGrant),
 		}
 	}
 	upstreamHeaders := make(http.Header, 1)
-	upstreamHeaders.Set(FastSandboxCredential, credential)
+	upstreamHeaders.Set(FastSandboxGrant, credential)
 	expiresAt := time.Unix(response.ExpiresAtUnixSeconds, 0)
 	if response.ExpiresAtUnixSeconds <= 0 || !p.fresh(EndpointInfo{ExpiresAt: expiresAt}, p.now()) {
 		return nil, errors.New("FastPath returned an expired or near-expiry route credential")
@@ -410,7 +410,7 @@ func mapFastPathError(err error) error {
 
 func IsStaleFastPathResponse(header http.Header) bool {
 	switch header.Get(FastSandboxProxyError) {
-	case fastSandboxStaleRoute, fastSandboxCredentialFail, fastSandboxRouteMissing, fastSandboxUpstreamFailed:
+	case fastSandboxStaleRoute, fastSandboxGrantFail, fastSandboxRouteMissing, fastSandboxUpstreamFailed:
 		return true
 	default:
 		return false

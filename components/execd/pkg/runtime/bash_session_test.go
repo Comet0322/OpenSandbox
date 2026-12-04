@@ -972,7 +972,7 @@ func TestBashSession_PreservesLineEndings(t *testing.T) {
 			for _, fragment := range got {
 				require.NotContains(t, fragment, envDumpStartMarker)
 				require.NotContains(t, fragment, exitMarkerPrefix)
-				require.NotContains(t, fragment, pwdMarkerPrefix)
+				require.NotContains(t, fragment, workdirMarkerPrefix)
 				require.NotContains(t, fragment, "declare -x")
 			}
 		})

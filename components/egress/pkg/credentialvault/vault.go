@@ -307,7 +307,7 @@ func NewStoreWithRegistry(mitmGate *mitmproxy.HealthGate, requireToken func() bo
 		mitmGate:     mitmGate,
 		requireToken: requireToken,
 		sources:      registry,
-		strictMatch:  constants.IsTruthy(os.Getenv(constants.EnvCredentialVaultRequireScopedMatch)),
+		strictMatch:  constants.IsTruthy(os.Getenv(constants.EnvGrantVaultRequireScopedMatch)),
 	}
 }
 

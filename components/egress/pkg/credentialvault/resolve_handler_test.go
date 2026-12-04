@@ -607,8 +607,8 @@ func TestResolveHandlerScopedInvalidationBindingTouchedFails(t *testing.T) {
 }
 
 func TestResolveHandlerSubjectReplacementInvalidates(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "4")
-	t.Setenv(constants.EnvFSBCredentialResolverMaxConcurrencyPerSandbox, "2")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "4")
+	t.Setenv(constants.EnvFSBGrantResolverMaxConcurrencyPerSandbox, "2")
 	storeA := testResolverReadyStore()
 	_, createErrA := storeA.Create(testExchangeVaultRequest(), testExchangePolicy(t))
 	require.NoError(t, createErrA)
@@ -766,7 +766,7 @@ func TestResolveHandlerClientCacheBounded(t *testing.T) {
 func TestResolveHandlerSemaphoreBoundedPastClientCache(t *testing.T) {
 	// Past the client-cache cap every request builds its own client, so only
 	// the handler semaphore keeps the process-wide concurrency bound.
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "1")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "1")
 	store := testResolverReadyStore()
 	_, createErr := store.Create(testExchangeVaultRequest(), testExchangePolicy(t))
 	require.NoError(t, createErr)
@@ -854,30 +854,30 @@ func TestDefaultResolveAuditEmitsStructuredFields(t *testing.T) {
 }
 
 func TestResolverConfigFromEnvWiring(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverTimeout, "5")
+	t.Setenv(constants.EnvGrantResolverTimeout, "5")
 	config, diag := ResolverConfigFromEnv()
 	require.NoError(t, diag)
 	require.True(t, config.Ready())
 
-	t.Setenv(constants.EnvCredentialResolverTimeout, "nope")
+	t.Setenv(constants.EnvGrantResolverTimeout, "nope")
 	config, diag = ResolverConfigFromEnv()
 	require.Error(t, diag)
 	require.False(t, config.TimeoutConfigured)
 
 	// Absent values keep defaults and count as ready.
-	t.Setenv(constants.EnvCredentialResolverTimeout, "")
+	t.Setenv(constants.EnvGrantResolverTimeout, "")
 	config, diag = ResolverConfigFromEnv()
 	require.NoError(t, diag)
 	require.True(t, config.Ready())
 }
 
 func TestNewSubjectStoreAdmitsExchangeOnlyWithReadyEnv(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverTimeout, "0") // malformed: outside [1,120]
+	t.Setenv(constants.EnvGrantResolverTimeout, "0") // malformed: outside [1,120]
 	store := NewSubjectStore()
 	_, err := store.Create(testExchangeVaultRequest(), testExchangePolicy(t))
 	require.ErrorContains(t, err, "exchange credentials are not supported until the credential resolver operator configuration is ready")
 
-	t.Setenv(constants.EnvCredentialResolverTimeout, "")
+	t.Setenv(constants.EnvGrantResolverTimeout, "")
 	store = NewSubjectStore()
 	_, err = store.Create(testExchangeVaultRequest(), testExchangePolicy(t))
 	require.NoError(t, err)
@@ -924,7 +924,7 @@ func TestResolveHandlerStubEndToEnd(t *testing.T) {
 }
 
 func TestResolveHandlerStubTimeout(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverTimeout, "1")
+	t.Setenv(constants.EnvGrantResolverTimeout, "1")
 	socketPath := fmt.Sprintf("%s/r.sock", shortTempDir(t))
 	stub := startStubResolver(t, nil, "--uds", socketPath, "--delay", "2000")
 
@@ -959,7 +959,7 @@ func (f testResolverClientFunc) Resolve(ctx context.Context, input ResolveInput)
 }
 
 func TestFastSandboxResolveHandlerConcurrencyConfig(t *testing.T) {
-	key := constants.EnvFSBCredentialResolverMaxConcurrencyPerSandbox
+	key := constants.EnvFSBGrantResolverMaxConcurrencyPerSandbox
 	for _, tc := range []struct {
 		name, global, local string
 		want                int
@@ -974,7 +974,7 @@ func TestFastSandboxResolveHandlerConcurrencyConfig(t *testing.T) {
 		{name: "global one", global: "1", local: "1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(constants.EnvCredentialResolverMaxConcurrency, tc.global)
+			t.Setenv(constants.EnvGrantResolverMaxConcurrency, tc.global)
 			t.Setenv(key, tc.local)
 			if tc.name == "unset" {
 				require.NoError(t, os.Unsetenv(key))
@@ -996,9 +996,9 @@ func TestFastSandboxResolveHandlerConcurrencyConfig(t *testing.T) {
 
 func newLimitedResolveHandler(t *testing.T, resolver testResolverClientFunc) *ResolveHandler {
 	t.Helper()
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "4")
-	t.Setenv(constants.EnvFSBCredentialResolverMaxConcurrencyPerSandbox, "2")
-	t.Setenv(constants.EnvCredentialResolverTimeout, "2")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "4")
+	t.Setenv(constants.EnvFSBGrantResolverMaxConcurrencyPerSandbox, "2")
+	t.Setenv(constants.EnvGrantResolverTimeout, "2")
 
 	vault := testExchangeVaultRequest()
 	extra := vault.Bindings[0]

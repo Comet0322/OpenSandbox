@@ -82,7 +82,7 @@ func serveFilesystemIdentity(c *gin.Context, uid, gid uint32) {
 			r.URL.Host = "filesystem-worker"
 			r.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)
 			r.URL.RawPath = ""
-			r.Header.Del(model.ApiAccessTokenHeader)
+			r.Header.Del(model.ApiAccessTicketHeader)
 			r.Header.Del("Authorization")
 			r.Header.Del("Cookie")
 		},

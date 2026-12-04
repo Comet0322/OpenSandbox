@@ -317,7 +317,7 @@ func TestCredentialVaultAllowsDefaultAllowPolicyForCompatibility(t *testing.T) {
 }
 
 func TestCredentialVaultScopedMatchEnforcementRejectsImplicitMethodOrPath(t *testing.T) {
-	t.Setenv(constants.EnvCredentialVaultRequireScopedMatch, "true")
+	t.Setenv(constants.EnvGrantVaultRequireScopedMatch, "true")
 	store := NewStore(nil, func() bool { return true })
 	pol := testCredentialPolicy(t, `{"defaultAction":"deny","egress":[{"action":"allow","target":"code.example.com"}]}`)
 
@@ -343,7 +343,7 @@ func TestCredentialVaultScopedMatchEnforcementRejectsImplicitMethodOrPath(t *tes
 }
 
 func TestCredentialVaultScopedMatchEnforcementAppliesToPatch(t *testing.T) {
-	t.Setenv(constants.EnvCredentialVaultRequireScopedMatch, "true")
+	t.Setenv(constants.EnvGrantVaultRequireScopedMatch, "true")
 	store := NewStore(nil, func() bool { return true })
 	pol := testCredentialPolicy(t, `{"defaultAction":"deny","egress":[{"action":"allow","target":"code.example.com"}]}`)
 	_, err := store.Create(testCredentialVaultRequest(), pol)
@@ -365,7 +365,7 @@ func TestCredentialVaultScopedMatchEnforcementAppliesToPatch(t *testing.T) {
 }
 
 func TestCredentialVaultKeepsCompatibilityDefaultsWhenScopedMatchEnforcementIsOff(t *testing.T) {
-	t.Setenv(constants.EnvCredentialVaultRequireScopedMatch, "")
+	t.Setenv(constants.EnvGrantVaultRequireScopedMatch, "")
 	store := NewStore(nil, func() bool { return true })
 	pol := testCredentialPolicy(t, `{"defaultAction":"deny","egress":[{"action":"allow","target":"code.example.com"}]}`)
 	req := testCredentialVaultRequest()
@@ -857,7 +857,7 @@ func TestCredentialVaultLiveRevisionRuntimeExchangeAdmission(t *testing.T) {
 	for _, operation := range []string{"create", "prepare", "patch", "prepare patch"} {
 		for _, timeout := range []string{"5", "", "invalid", "not injected"} {
 			t.Run(operation+"/timeout="+timeout, func(t *testing.T) {
-				t.Setenv(constants.EnvCredentialResolverTimeout, timeout)
+				t.Setenv(constants.EnvGrantResolverTimeout, timeout)
 				store := NewLiveStore(nil, func() bool { return true }, mitmpassthrough.Config{})
 				config, configErr := ResolverConfigFromEnv()
 				if timeout == "invalid" {

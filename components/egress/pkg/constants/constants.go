@@ -37,5 +37,5 @@ const (
 )
 
 const (
-	EgressAuthTokenHeader = "OPENSANDBOX-EGRESS-AUTH"
+	EgressAuthTicketHeader = "OPENSANDBOX-EGRESS-AUTH"
 )

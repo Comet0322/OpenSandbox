@@ -299,15 +299,15 @@ func requestAccessToken(ctx *gin.Context) (string, bool) {
 	}
 	// Presence, not a non-empty value, determines precedence. A bad explicit
 	// header must not be rescued by a valid subprotocol credential.
-	if _, present := r.Header[http.CanonicalHeaderKey(model.ApiAccessTokenHeader)]; present {
-		return r.Header.Get(model.ApiAccessTokenHeader), true
+	if _, present := r.Header[http.CanonicalHeaderKey(model.ApiAccessTicketHeader)]; present {
+		return r.Header.Get(model.ApiAccessTicketHeader), true
 	}
 	return token, true
 }
 
 func abortUnauthorized(ctx *gin.Context) {
 	ctx.AbortWithStatusJSON(http.StatusUnauthorized, map[string]any{
-		"error": "Unauthorized: invalid or missing header " + model.ApiAccessTokenHeader,
+		"error": "Unauthorized: invalid or missing header " + model.ApiAccessTicketHeader,
 	})
 }
 

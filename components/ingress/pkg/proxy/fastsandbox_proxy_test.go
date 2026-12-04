@@ -73,7 +73,7 @@ func TestFastSandboxWildcardHostRouting(t *testing.T) {
 		require.Equal(t, "/route/a%2Fb", r.URL.EscapedPath())
 		require.Equal(t, "watch=true", r.URL.RawQuery)
 		require.Equal(t, "Bearer application-token", r.Header.Get("Authorization"))
-		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxCredential))
+		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxGrant))
 		require.Empty(t, r.Header.Get(SandboxIngress))
 		w.WriteHeader(http.StatusNoContent)
 	}))
@@ -83,7 +83,7 @@ func TestFastSandboxWildcardHostRouting(t *testing.T) {
 			t.Run(fmt.Sprintf("mixed=%v/host=%s", mixed, host), func(t *testing.T) {
 				fsb := &fsbProxyProvider{info: &sandbox.EndpointInfo{
 					UpstreamURL:     backend.URL + "/route",
-					UpstreamHeaders: http.Header{sandbox.FastSandboxCredential: []string{"issued-credential"}},
+					UpstreamHeaders: http.Header{sandbox.FastSandboxGrant: []string{"issued-credential"}},
 				}}
 				var provider sandbox.Provider = fsb
 				if mixed {
@@ -93,7 +93,7 @@ func TestFastSandboxWildcardHostRouting(t *testing.T) {
 				request := httptest.NewRequest(http.MethodGet, "http://"+host+"/a%2Fb?watch=true", nil)
 				request.Header.Set("Authorization", "Bearer application-token")
 				request.Header.Set("X-Namespace", "tenant-b")
-				request.Header.Set(sandbox.FastSandboxCredential, "caller-spoof")
+				request.Header.Set(sandbox.FastSandboxGrant, "caller-spoof")
 				response := httptest.NewRecorder()
 				p.ServeHTTP(response, request)
 				require.Equal(t, http.StatusNoContent, response.Code, response.Body.String())
@@ -206,7 +206,7 @@ func TestFastSandboxProxyPreservesPathQueryAndApplicationAuthorization(t *testin
 		require.Equal(t, "/v2/sandboxes/uid/components/execd/api/health", r.URL.Path)
 		require.Equal(t, "watch=true", r.URL.RawQuery)
 		require.Equal(t, "Bearer application-token", r.Header.Get("Authorization"))
-		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxCredential))
+		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxGrant))
 		_, _ = w.Write([]byte("ok"))
 	}))
 	defer backend.Close()
@@ -214,7 +214,7 @@ func TestFastSandboxProxyPreservesPathQueryAndApplicationAuthorization(t *testin
 	provider := &fsbProxyProvider{info: &sandbox.EndpointInfo{
 		UpstreamURL: backend.URL + "/v2/sandboxes/uid/components/execd",
 		UpstreamHeaders: http.Header{
-			sandbox.FastSandboxCredential: []string{"issued-credential"},
+			sandbox.FastSandboxGrant: []string{"issued-credential"},
 		},
 	}}
 	p := NewProxy(
@@ -229,7 +229,7 @@ func TestFastSandboxProxyPreservesPathQueryAndApplicationAuthorization(t *testin
 	request := httptest.NewRequest(http.MethodGet, "http://ingress/api/health?watch=true", nil)
 	request.Header.Set(SandboxIngress, fsbScopeVector)
 	request.Header.Set("Authorization", "Bearer application-token")
-	request.Header.Set(sandbox.FastSandboxCredential, "caller-spoof")
+	request.Header.Set(sandbox.FastSandboxGrant, "caller-spoof")
 	response := httptest.NewRecorder()
 	p.ServeHTTP(response, request)
 
@@ -240,7 +240,7 @@ func TestFastSandboxProxyPreservesPathQueryAndApplicationAuthorization(t *testin
 
 func TestFastSandboxProxyStripsCallerCredentialWhenProviderOmitsIt(t *testing.T) {
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Empty(t, r.Header.Get(sandbox.FastSandboxCredential))
+		require.Empty(t, r.Header.Get(sandbox.FastSandboxGrant))
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer backend.Close()
@@ -256,7 +256,7 @@ func TestFastSandboxProxyStripsCallerCredentialWhenProviderOmitsIt(t *testing.T)
 	)
 	request := httptest.NewRequest(http.MethodGet, "http://ingress/", nil)
 	request.Header.Set(SandboxIngress, fsbScopeVector)
-	request.Header.Set(sandbox.FastSandboxCredential, "caller-spoof")
+	request.Header.Set(sandbox.FastSandboxGrant, "caller-spoof")
 	response := httptest.NewRecorder()
 
 	p.ServeHTTP(response, request)
@@ -766,7 +766,7 @@ func TestFastSandboxProxyDoesNotInvalidateRouteAfterConnectionAcquired(t *testin
 func TestFastSandboxProxyWebSocketUsesBasePathAndUpstreamCredential(t *testing.T) {
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "/route/ws", r.URL.Path)
-		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxCredential))
+		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxGrant))
 		require.Equal(t, "Bearer application-token", r.Header.Get("Authorization"))
 		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 		require.NoError(t, err)
@@ -778,7 +778,7 @@ func TestFastSandboxProxyWebSocketUsesBasePathAndUpstreamCredential(t *testing.T
 	defer backend.Close()
 	provider := &fsbProxyProvider{info: &sandbox.EndpointInfo{
 		UpstreamURL:     backend.URL + "/route",
-		UpstreamHeaders: http.Header{sandbox.FastSandboxCredential: []string{"issued-credential"}},
+		UpstreamHeaders: http.Header{sandbox.FastSandboxGrant: []string{"issued-credential"}},
 	}}
 	ingress := httptest.NewServer(NewProxy(context.Background(), provider, ModeHeader, nil, nil, &routescope.Verifier{Keys: map[string][]byte{"k": []byte("shared-secret")}}))
 	defer ingress.Close()
@@ -800,7 +800,7 @@ func TestFastSandboxProxyWebSocketUsesBasePathAndUpstreamCredential(t *testing.T
 func TestFastSandboxWildcardWebSocket(t *testing.T) {
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "/route/ws", r.URL.Path)
-		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxCredential))
+		require.Equal(t, "issued-credential", r.Header.Get(sandbox.FastSandboxGrant))
 		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 		require.NoError(t, err)
 		defer conn.CloseNow()
@@ -811,7 +811,7 @@ func TestFastSandboxWildcardWebSocket(t *testing.T) {
 	defer backend.Close()
 	provider := &fsbProxyProvider{info: &sandbox.EndpointInfo{
 		UpstreamURL:     backend.URL + "/route",
-		UpstreamHeaders: http.Header{sandbox.FastSandboxCredential: []string{"issued-credential"}},
+		UpstreamHeaders: http.Header{sandbox.FastSandboxGrant: []string{"issued-credential"}},
 	}}
 	ingress := httptest.NewServer(NewProxy(context.Background(), provider, ModeHeader, nil, nil, nil, WithFastSandboxNamespace("tenant-a")))
 	defer ingress.Close()

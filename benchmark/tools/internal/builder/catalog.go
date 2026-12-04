@@ -65,8 +65,8 @@ const DefaultPlatform = "linux/amd64"
 // DefaultRepoPrefix is the standard image namespace under the target registry (e.g. <acr>/opensandbox/<component>).
 const DefaultRepoPrefix = "opensandbox"
 
-// DefaultRegistrySecretName is the ACR dockerconfigjson secret created in OpenSandbox clusters.
-const DefaultRegistrySecretName = "template-oci-publish-secret"
+// DefaultRegistryAuthName is the ACR dockerconfigjson secret created in OpenSandbox clusters.
+const DefaultRegistryAuthName = "template-oci-publish-secret"
 
 // Catalog returns the canonical full-stack component definitions in deterministic build order.
 func Catalog() []ComponentSpec {

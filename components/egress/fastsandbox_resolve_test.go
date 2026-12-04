@@ -343,7 +343,7 @@ func TestFastSandboxResolveFailureLeavesPersistentStateUntouched(t *testing.T) {
 
 func TestFastSandboxResolveSemaphoreSaturationDoesNotBlockActive(t *testing.T) {
 	srv, reg, _ := fastSandboxTestServer(t)
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "2")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "2")
 	fake := startFakeResolverServer(t, 1200*time.Millisecond)
 
 	s := bindNamedAndReady(t, srv, "uid-1", "fsb-sat", testIP, testFenceR, testFenceA, 1)
@@ -373,9 +373,9 @@ func TestFastSandboxResolveSemaphoreSaturationDoesNotBlockActive(t *testing.T) {
 }
 
 func TestFastSandboxResolvePerSandboxLimit(t *testing.T) {
-	t.Setenv(constants.EnvCredentialResolverMaxConcurrency, "4")
-	t.Setenv(constants.EnvFSBCredentialResolverMaxConcurrencyPerSandbox, "2")
-	t.Setenv(constants.EnvCredentialResolverTimeout, "10")
+	t.Setenv(constants.EnvGrantResolverMaxConcurrency, "4")
+	t.Setenv(constants.EnvFSBGrantResolverMaxConcurrencyPerSandbox, "2")
+	t.Setenv(constants.EnvGrantResolverTimeout, "10")
 	const sandboxA, sandboxB = "fsb-a", "fsb-b"
 	const ipB = "10.0.0.9"
 	blocked, unblock := context.WithCancel(context.Background())

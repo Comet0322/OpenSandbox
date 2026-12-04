@@ -251,8 +251,8 @@ func pushImage(targetImage string) error {
 	isInsecure := shouldUseInsecureRegistry(registryHost)
 
 	// Try to login using credentials from mounted secret
-	credDir := "/var/run/opensandbox/registry"
-	configPath := filepath.Join(credDir, "config.json")
+	authDir := "/var/run/opensandbox/registry"
+	configPath := filepath.Join(authDir, "config.json")
 	if _, err := os.Stat(configPath); err == nil {
 		fmt.Printf("Found registry credentials at %s\n", configPath)
 		if err := nerdctlLogin(configPath, registryHost, isInsecure); err != nil {

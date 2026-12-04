@@ -471,7 +471,7 @@ func buildGoldenTemplateCR(prof *profile.BenchmarkProfile, resourceNS, benchNS s
 	}
 	publishSecret := strings.TrimSpace(tpl.PublishSecretRef)
 	if publishSecret == "" {
-		publishSecret = ociPublishSecretName
+		publishSecret = ociPublishAuthName
 	}
 
 	spec := map[string]any{
@@ -911,7 +911,7 @@ func (p *OverlayBDProvisioner) deleteBenchResources(ctx context.Context, rc *res
 	publishSecret := resolvedPublishSecretName(prof)
 	regHost := ephemeralRegistryHost(benchNS)
 	for _, ns := range uniqueStrings(resourceNS, systemNS) {
-		for _, secName := range uniqueStrings(publishSecret, ociPublishSecretName) {
+		for _, secName := range uniqueStrings(publishSecret, ociPublishAuthName) {
 			p.cleanupEphemeralPublishSecret(ctx, rc, ns, secName, regHost)
 		}
 	}

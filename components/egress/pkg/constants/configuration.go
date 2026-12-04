@@ -35,8 +35,8 @@ func ParseFastSandboxActionsAPIVersion(raw string) (string, error) {
 }
 
 const (
-	EnvCredentialVaultTrustedProxyCIDRs  = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_TRUSTED_PROXY_CIDRS"
-	EnvCredentialVaultRequireScopedMatch = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_REQUIRE_SCOPED_MATCH"
+	EnvGrantVaultTrustedProxyCIDRs  = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_TRUSTED_PROXY_CIDRS"
+	EnvGrantVaultRequireScopedMatch = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_REQUIRE_SCOPED_MATCH"
 )
 
 // Credential header resolver client (OSEP-0025); owned by
@@ -44,15 +44,15 @@ const (
 // only. Caller authentication (D5) is deferred: resolver dials carry no
 // Authorization header.
 const (
-	EnvCredentialResolverTimeout        = "OPENSANDBOX_EGRESS_CREDENTIAL_RESOLVER_TIMEOUT"         // seconds, 1..120
-	EnvCredentialResolverMaxConcurrency = "OPENSANDBOX_EGRESS_CREDENTIAL_RESOLVER_MAX_CONCURRENCY" // 1..1024
+	EnvGrantResolverTimeout        = "OPENSANDBOX_EGRESS_CREDENTIAL_RESOLVER_TIMEOUT"         // seconds, 1..120
+	EnvGrantResolverMaxConcurrency = "OPENSANDBOX_EGRESS_CREDENTIAL_RESOLVER_MAX_CONCURRENCY" // 1..1024
 )
 
 // Fast Sandbox profile: the egress control plane serves N sandboxes
 // sharing one host/network domain; sidecar remains the default profile.
 const (
-	EnvEgressProfile                                 = "OPENSANDBOX_EGRESS_PROFILE"
-	EnvFSBCredentialResolverMaxConcurrencyPerSandbox = "OPENSANDBOX_EGRESS_FSB_CREDENTIAL_RESOLVER_MAX_CONCURRENCY_PER_SANDBOX"
+	EnvEgressProfile                            = "OPENSANDBOX_EGRESS_PROFILE"
+	EnvFSBGrantResolverMaxConcurrencyPerSandbox = "OPENSANDBOX_EGRESS_FSB_CREDENTIAL_RESOLVER_MAX_CONCURRENCY_PER_SANDBOX"
 )
 
 const (
@@ -120,21 +120,21 @@ const (
 )
 
 const (
-	EnvBlockDoH443               = "OPENSANDBOX_EGRESS_BLOCK_DOH_443"
-	EnvDoHBlocklist              = "OPENSANDBOX_EGRESS_DOH_BLOCKLIST"
-	EnvEgressMode                = "OPENSANDBOX_EGRESS_MODE"
-	EnvEgressHTTPAddr            = "OPENSANDBOX_EGRESS_HTTP_ADDR"
-	EnvEgressToken               = "OPENSANDBOX_EGRESS_TOKEN"
-	EnvCredentialProxySocket     = "OPENSANDBOX_CREDENTIAL_PROXY_SOCKET"
-	EnvEgressRules               = "OPENSANDBOX_EGRESS_RULES"
-	EnvEgressPolicyFile          = "OPENSANDBOX_EGRESS_POLICY_FILE"
-	EnvEgressLogLevel            = "OPENSANDBOX_EGRESS_LOG_LEVEL"
-	EnvMaxEgressRules            = "OPENSANDBOX_EGRESS_MAX_RULES"
-	EnvBlockedWebhook            = "OPENSANDBOX_EGRESS_DENY_WEBHOOK"
-	EnvSandboxID                 = "OPENSANDBOX_EGRESS_SANDBOX_ID"
-	EnvEgressMetricsExtraAttrs   = "OPENSANDBOX_EGRESS_METRICS_EXTRA_ATTRS"
-	EnvNameserverExempt          = "OPENSANDBOX_EGRESS_NAMESERVER_EXEMPT"
-	EnvCredentialVaultRequireTLS = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_REQUIRE_TLS"
+	EnvBlockDoH443             = "OPENSANDBOX_EGRESS_BLOCK_DOH_443"
+	EnvDoHBlocklist            = "OPENSANDBOX_EGRESS_DOH_BLOCKLIST"
+	EnvEgressMode              = "OPENSANDBOX_EGRESS_MODE"
+	EnvEgressHTTPAddr          = "OPENSANDBOX_EGRESS_HTTP_ADDR"
+	EnvEgressTicket            = "OPENSANDBOX_EGRESS_TOKEN"
+	EnvGrantProxySocket        = "OPENSANDBOX_CREDENTIAL_PROXY_SOCKET"
+	EnvEgressRules             = "OPENSANDBOX_EGRESS_RULES"
+	EnvEgressPolicyFile        = "OPENSANDBOX_EGRESS_POLICY_FILE"
+	EnvEgressLogLevel          = "OPENSANDBOX_EGRESS_LOG_LEVEL"
+	EnvMaxEgressRules          = "OPENSANDBOX_EGRESS_MAX_RULES"
+	EnvBlockedWebhook          = "OPENSANDBOX_EGRESS_DENY_WEBHOOK"
+	EnvSandboxID               = "OPENSANDBOX_EGRESS_SANDBOX_ID"
+	EnvEgressMetricsExtraAttrs = "OPENSANDBOX_EGRESS_METRICS_EXTRA_ATTRS"
+	EnvNameserverExempt        = "OPENSANDBOX_EGRESS_NAMESERVER_EXEMPT"
+	EnvGrantVaultRequireTLS    = "OPENSANDBOX_EGRESS_CREDENTIAL_VAULT_REQUIRE_TLS"
 
 	// MITM: mitmdump transparent; Linux + CAP_NET_ADMIN, runs as a dedicated user.
 	// Static mitm options (mode, connection_strategy, listen_host, stream_large_bodies,
@@ -281,8 +281,8 @@ func IsTruthy(v string) bool {
 	}
 }
 
-// EnvMitmproxyPassthroughHosts configures live-only static TLS/443 selectors.
-const EnvMitmproxyPassthroughHosts = "OPENSANDBOX_EGRESS_MITMPROXY_PASSTHROUGH_HOSTS"
+// EnvMitmproxyBypassHosts configures live-only static TLS/443 selectors.
+const EnvMitmproxyBypassHosts = "OPENSANDBOX_EGRESS_MITMPROXY_PASSTHROUGH_HOSTS"
 
 // Scan settings are administrator-injected, never request-forwarded.
 const EnvScanDetection = "OPENSANDBOX_EGRESS_SCAN_DETECTION"

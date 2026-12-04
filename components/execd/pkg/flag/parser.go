@@ -28,8 +28,8 @@ import (
 
 const (
 	jupyterHostEnv             = "JUPYTER_HOST"
-	jupyterTokenEnv            = "JUPYTER_TOKEN"
-	accessTokenEnv             = "EXECD_ACCESS_TOKEN"
+	jupyterTicketEnv           = "JUPYTER_TOKEN"
+	accessTicketEnv            = "EXECD_ACCESS_TOKEN"
 	gracefulShutdownTimeoutEnv = "EXECD_API_GRACE_SHUTDOWN"
 	jupyterIdlePollIntervalEnv = "EXECD_JUPYTER_IDLE_POLL_INTERVAL"
 	jupyterReplyFinalizeEnv    = "EXECD_JUPYTER_REPLY_FINALIZE_TIMEOUT"
@@ -58,7 +58,7 @@ func InitFlags() {
 
 	loadJupyterConnectionEnv()
 
-	if accessTokenFromEnv := os.Getenv(accessTokenEnv); accessTokenFromEnv != "" {
+	if accessTokenFromEnv := os.Getenv(accessTicketEnv); accessTokenFromEnv != "" {
 		ServerAccessToken = accessTokenFromEnv
 	}
 
@@ -169,7 +169,7 @@ func loadJupyterConnectionEnv() {
 		JupyterServerHost = jupyterFromEnv
 	}
 
-	if jupyterTokenFromEnv := os.Getenv(jupyterTokenEnv); jupyterTokenFromEnv != "" {
+	if jupyterTokenFromEnv := os.Getenv(jupyterTicketEnv); jupyterTokenFromEnv != "" {
 		JupyterServerToken = jupyterTokenFromEnv
 	}
 }

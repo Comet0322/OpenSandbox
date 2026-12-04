@@ -52,14 +52,14 @@ func TestAccessTokenHashedVerifierFormat(t *testing.T) {
 
 	// Replaying the leaked env verifier string directly -> 401
 	req = httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTokenHeader, envValue)
+	req.Header.Set(model.ApiAccessTicketHeader, envValue)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.Equal(t, http.StatusUnauthorized, w.Code)
 
 	// Presenting the derived raw token -> allowed
 	req = httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTokenHeader, rawToken)
+	req.Header.Set(model.ApiAccessTicketHeader, rawToken)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.NotEqual(t, http.StatusUnauthorized, w.Code)
@@ -77,14 +77,14 @@ func TestAccessTokenTwoSegmentSha256Format(t *testing.T) {
 
 	// Replaying the sha256:<hex> env value directly -> 401
 	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTokenHeader, envValue)
+	req.Header.Set(model.ApiAccessTicketHeader, envValue)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.Equal(t, http.StatusUnauthorized, w.Code)
 
 	// Presenting the raw token -> allowed
 	req = httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTokenHeader, rawToken)
+	req.Header.Set(model.ApiAccessTicketHeader, rawToken)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.NotEqual(t, http.StatusUnauthorized, w.Code)
@@ -103,7 +103,7 @@ func TestAccessTokenMalformedSha256FailsClosed(t *testing.T) {
 	} {
 		r := NewRouter(bad)
 		req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-		req.Header.Set(model.ApiAccessTokenHeader, bad)
+		req.Header.Set(model.ApiAccessTicketHeader, bad)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 		require.Equal(t, http.StatusUnauthorized, w.Code, "expected 401 for %q", bad)
