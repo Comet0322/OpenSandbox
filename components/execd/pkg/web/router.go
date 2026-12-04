@@ -289,10 +289,10 @@ func verifyAccessToken(currentBinding *binding.RuntimeBinding, presented, legacy
 // WebSocket upgrades only, a browser credential from the subprotocol list.
 func requestAccessToken(ctx *gin.Context) (string, bool) {
 	r := ctx.Request
-	token := ""
+	ticket := ""
 	if r.Method == http.MethodGet && ctx.FullPath() == "/pty/:sessionId/ws" && websocket.IsWebSocketUpgrade(r) {
 		var valid bool
-		token, valid = ptyWebSocketAccessToken(r)
+		ticket, valid = ptyWebSocketAccessToken(r)
 		if !valid {
 			return "", false
 		}
@@ -302,7 +302,7 @@ func requestAccessToken(ctx *gin.Context) (string, bool) {
 	if _, present := r.Header[http.CanonicalHeaderKey(model.ApiAccessTicketHeader)]; present {
 		return r.Header.Get(model.ApiAccessTicketHeader), true
 	}
-	return token, true
+	return ticket, true
 }
 
 func abortUnauthorized(ctx *gin.Context) {
