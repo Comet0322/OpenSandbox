@@ -408,8 +408,8 @@ func TestRevisionPolicyThenVaultReloadThenVaultKeepsEpoch(t *testing.T) {
 		return mutationIdentity(t, snapshot, epoch), nil
 	}
 	require.Equal(t, http.StatusOK, revisionPolicyDo(t, s, http.MethodPatch, `[{"action":"allow","target":"new.example.com"}]`).Code)
-	patch := func(expected int64, token string) {
-		body, err := json.Marshal(credentialvault.MutationRequest{ExpectedRevision: &expected, Credentials: &credentialvault.CredentialMutationSet{Replace: integrationVaultRequest(token).Credentials}})
+	patch := func(expected int64, ticket string) {
+		body, err := json.Marshal(credentialvault.MutationRequest{ExpectedRevision: &expected, Credentials: &credentialvault.CredentialMutationSet{Replace: integrationVaultRequest(ticket).Credentials}})
 		require.NoError(t, err)
 		response := liveWriteDo(t, s, http.MethodPatch, string(body))
 		require.Equal(t, http.StatusOK, response.Code, response.Body.String())

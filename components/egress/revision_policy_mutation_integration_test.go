@@ -86,8 +86,8 @@ func TestRevisionPolicyIPCRealHandlersAndEpochContinuity(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, s.proxy.CurrentPolicy().Egress, persisted.Egress)
 	}
-	patch := func(expected int64, token string) credentialvault.ActiveSnapshot {
-		body, err := json.Marshal(credentialvault.MutationRequest{ExpectedRevision: &expected, Credentials: &credentialvault.CredentialMutationSet{Replace: integrationVaultRequest(token).Credentials}})
+	patch := func(expected int64, ticket string) credentialvault.ActiveSnapshot {
+		body, err := json.Marshal(credentialvault.MutationRequest{ExpectedRevision: &expected, Credentials: &credentialvault.CredentialMutationSet{Replace: integrationVaultRequest(ticket).Credentials}})
 		require.NoError(t, err)
 		response := liveWriteDo(t, s, http.MethodPatch, string(body))
 		require.Equal(t, http.StatusOK, response.Code, response.Body.String())

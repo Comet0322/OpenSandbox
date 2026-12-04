@@ -30,9 +30,9 @@ import (
 )
 
 type mockProvider struct {
-	endpoints   map[string]string // sandboxName -> IP
-	notReady    map[string]bool   // sandboxName -> notReady flag
-	accessToken map[string]string // sandboxName -> opensandbox.io/secure-access-token value (non-empty => verification required)
+	endpoints    map[string]string // sandboxName -> IP
+	notReady     map[string]bool   // sandboxName -> notReady flag
+	accessTicket map[string]string // sandboxName -> opensandbox.io/secure-access-token value (non-empty => verification required)
 }
 
 func (m *mockProvider) sandboxExists(sandboxId string) bool {
@@ -51,16 +51,16 @@ func (m *mockProvider) GetEndpoint(sandboxId string) (*sandbox.EndpointInfo, err
 		return nil, fmt.Errorf("%w: %s", sandbox.ErrSandboxNotFound, sandboxId)
 	}
 	ip := m.endpoints[sandboxId]
-	token := ""
-	if m.accessToken != nil {
-		token = strings.TrimSpace(m.accessToken[sandboxId])
+	ticket := ""
+	if m.accessTicket != nil {
+		ticket = strings.TrimSpace(m.accessTicket[sandboxId])
 	}
 	if ip == "" {
 		return nil, fmt.Errorf("%w: %s", sandbox.ErrSandboxNotFound, sandboxId)
 	}
 	return &sandbox.EndpointInfo{
-		Endpoint:          ip,
-		SecureAccessToken: token,
+		Endpoint:           ip,
+		SecureAccessTicket: ticket,
 	}, nil
 }
 

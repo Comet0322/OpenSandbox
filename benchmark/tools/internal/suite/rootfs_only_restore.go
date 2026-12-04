@@ -213,7 +213,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 			break
 		}
 
-		markerToken := fmt.Sprintf("bench-rootfs-%s-%d-%d", rc.RunID, dirtyMiB, time.Now().UnixNano())
+		markerTicket := fmt.Sprintf("bench-rootfs-%s-%d-%d", rc.RunID, dirtyMiB, time.Now().UnixNano())
 		baseReq := scaleBuildBaseCreateRequest(rc.Profile, scaleDefaultTimeoutSec, nil)
 
 		// 1. Create base sandbox and wait for readiness.
@@ -266,9 +266,9 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 
 		// 2. Write disk marker and optional dirty upper data on the persistent rootfs
 		// (/var/tmp, not /tmp which is mounted as tmpfs and wiped on RootfsOnly cold boot).
-		writeCmd := fmt.Sprintf("mkdir -p /var/tmp && printf '%%s' %q > /var/tmp/bench-rootfs-marker", markerToken)
+		writeCmd := fmt.Sprintf("mkdir -p /var/tmp && printf '%%s' %q > /var/tmp/bench-rootfs-marker", markerTicket)
 		if dirtyMiB > 0 {
-			writeCmd = fmt.Sprintf("mkdir -p /var/tmp && dd if=/dev/urandom of=/var/tmp/bench-dirty.bin bs=1M count=%d status=none && printf '%%s' %q > /var/tmp/bench-rootfs-marker && sync", dirtyMiB, markerToken)
+			writeCmd = fmt.Sprintf("mkdir -p /var/tmp && dd if=/dev/urandom of=/var/tmp/bench-dirty.bin bs=1M count=%d status=none && printf '%%s' %q > /var/tmp/bench-rootfs-marker && sync", dirtyMiB, markerTicket)
 		} else {
 			writeCmd = writeCmd + " && sync"
 		}
@@ -368,11 +368,11 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 		// Verify the live source sandbox resumed cleanly after RootfsOnly capture.
 		postCaptureOK := false
 		postOut, postErr := client.runCommand(ctx, baseEP, baseHeaders, "cat /var/tmp/bench-rootfs-marker")
-		if postErr == nil && strings.TrimSpace(postOut) == markerToken {
+		if postErr == nil && strings.TrimSpace(postOut) == markerTicket {
 			postCaptureOK = true
 		} else {
 			if postErr == nil {
-				postErr = fmt.Errorf("post-capture source marker mismatch: got %q, want %q", strings.TrimSpace(postOut), markerToken)
+				postErr = fmt.Errorf("post-capture source marker mismatch: got %q, want %q", strings.TrimSpace(postOut), markerTicket)
 			}
 			rec.recordOp(OperationSample{
 				Operation:  fmt.Sprintf("rootfs_source_post_capture_%dmib", dirtyMiB),
@@ -405,7 +405,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 			if warmups > 4 {
 				warmups = 4
 			}
-			warmOuts := s.runFanout(ctx, client, snapID, markerToken, warmups)
+			warmOuts := s.runFanout(ctx, client, snapID, markerTicket, warmups)
 			for _, wOut := range warmOuts {
 				if wOut.err != nil {
 					warmupOK = false
@@ -440,7 +440,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 				StderrHead: "skipped measured warm restore because warmup restore failed",
 			})
 		} else {
-			warmOut = s.restoreFromSnapshot(ctx, client, snapID, markerToken, nil, nil, 0)
+			warmOut = s.restoreFromSnapshot(ctx, client, snapID, markerTicket, nil, nil, 0)
 			s.recordRestoreOutcome(rec, fmt.Sprintf("rootfs_restore_warm_%dmib", dirtyMiB), "warm_materialize_first_ping", warmOut)
 			if warmOut.sandboxID != "" {
 				warmCleaned = waitSandboxDeleted(ctx, client, warmOut.sandboxID, s.pollInterval, 15*time.Second)
@@ -457,7 +457,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 				if concurrency <= 0 {
 					continue
 				}
-				outcomes := s.runFanout(ctx, client, snapID, markerToken, concurrency)
+				outcomes := s.runFanout(ctx, client, snapID, markerTicket, concurrency)
 				var pingSamples []float64
 				var gapSamples []float64
 				okCount := 0
@@ -517,7 +517,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 		}
 		prevTierEvicted = coldCacheEvicted
 
-		coldOut := s.restoreFromSnapshot(ctx, client, snapID, markerToken, nil, nil, 0)
+		coldOut := s.restoreFromSnapshot(ctx, client, snapID, markerTicket, nil, nil, 0)
 		s.recordRestoreOutcome(rec, fmt.Sprintf("rootfs_restore_cold_%dmib", dirtyMiB), "cold_materialize_first_ping", coldOut)
 		tierCleaned := true
 		if coldOut.sandboxID != "" && !waitSandboxDeleted(ctx, client, coldOut.sandboxID, s.pollInterval, 15*time.Second) {
@@ -589,7 +589,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 							"error":         isoErr.Error(),
 						}
 					} else {
-						cnOut := s.restoreFromSnapshot(ctx, client, snapID, markerToken, nil, nil, 0)
+						cnOut := s.restoreFromSnapshot(ctx, client, snapID, markerTicket, nil, nil, 0)
 						if cnOut.sandboxID != "" && !waitSandboxDeleted(ctx, client, cnOut.sandboxID, s.pollInterval, 15*time.Second) {
 							tierCleaned = false
 						}
@@ -629,7 +629,7 @@ func (s *RootfsOnlyRestoreSuite) Run(ctx context.Context, rc RunContext) (*repor
 				if ov.MemoryMiB > 0 {
 					limits["memory"] = fmt.Sprintf("%dMi", ov.MemoryMiB)
 				}
-				ovOut := s.restoreFromSnapshot(ctx, client, snapID, markerToken, limits, &ovCopy, baseMemMiB)
+				ovOut := s.restoreFromSnapshot(ctx, client, snapID, markerTicket, limits, &ovCopy, baseMemMiB)
 				opName := fmt.Sprintf("rootfs_restore_override_%dvcpu_%dmib", ov.VCPUs, ov.MemoryMiB)
 				if len(ov.Entrypoint) > 0 {
 					opName += "_ep"
@@ -992,7 +992,7 @@ func startSourceStallProbe(
 	}
 }
 
-func (s *RootfsOnlyRestoreSuite) runFanout(ctx context.Context, client *scaleClient, snapshotID, markerToken string, concurrency int) []rootfsRestoreOutcome {
+func (s *RootfsOnlyRestoreSuite) runFanout(ctx context.Context, client *scaleClient, snapshotID, markerTicket string, concurrency int) []rootfsRestoreOutcome {
 	outcomes := make([]rootfsRestoreOutcome, concurrency)
 	startCh := make(chan struct{})
 	var wg sync.WaitGroup
@@ -1001,7 +1001,7 @@ func (s *RootfsOnlyRestoreSuite) runFanout(ctx context.Context, client *scaleCli
 		go func(idx int) {
 			defer wg.Done()
 			<-startCh
-			outcomes[idx] = s.restoreFromSnapshot(ctx, client, snapshotID, markerToken, nil, nil, 0)
+			outcomes[idx] = s.restoreFromSnapshot(ctx, client, snapshotID, markerTicket, nil, nil, 0)
 		}(i)
 	}
 	close(startCh)
@@ -1012,7 +1012,7 @@ func (s *RootfsOnlyRestoreSuite) runFanout(ctx context.Context, client *scaleCli
 func (s *RootfsOnlyRestoreSuite) restoreFromSnapshot(
 	ctx context.Context,
 	client *scaleClient,
-	snapshotID, markerToken string,
+	snapshotID, markerTicket string,
 	resourceLimits opensandbox.ResourceLimits,
 	override *profile.ResourceOverrideSpec,
 	baseMemMiB int,
@@ -1060,8 +1060,8 @@ func (s *RootfsOnlyRestoreSuite) restoreFromSnapshot(
 		out.err = fmt.Errorf("verify disk marker exec: %w", err)
 		return out
 	}
-	if strings.TrimSpace(stdout) != markerToken {
-		out.err = fmt.Errorf("disk marker mismatch: got %q, want %q", strings.TrimSpace(stdout), markerToken)
+	if strings.TrimSpace(stdout) != markerTicket {
+		out.err = fmt.Errorf("disk marker mismatch: got %q, want %q", strings.TrimSpace(stdout), markerTicket)
 		return out
 	}
 	out.markerOK = true

@@ -26,42 +26,42 @@ import (
 // one worker IPC call (a lifecycle command, a snapshot Apply or a Reconcile),
 // not a deduplicated user operation.
 const (
-	CredentialTransitionRegister = "register"
-	CredentialTransitionInstall  = "install"
-	CredentialTransitionSuspend  = "suspend"
-	CredentialTransitionUnload   = "unload"
+	BadgeTransitionRegister = "register"
+	BadgeTransitionInstall  = "install"
+	BadgeTransitionSuspend  = "suspend"
+	BadgeTransitionUnload   = "unload"
 	// Register and snapshot install rebuilt for a newly published child.
-	CredentialTransitionReplay = "replay"
+	BadgeTransitionReplay = "replay"
 )
 
 // Closed result values, classified from structured protocol state only.
 const (
-	CredentialTransitionOK            = "ok"
-	CredentialTransitionRejected      = "rejected"
-	CredentialTransitionIndeterminate = "indeterminate"
-	CredentialTransitionFailed        = "failed"
+	BadgeTransitionOK            = "ok"
+	BadgeTransitionRejected      = "rejected"
+	BadgeTransitionIndeterminate = "indeterminate"
+	BadgeTransitionFailed        = "failed"
 )
 
 // CredentialTransitionUnknown replaces any value outside the closed sets. The
 // caller's string is never exported; normal execution paths never produce it.
-const CredentialTransitionUnknown = "unknown"
+const BadgeTransitionUnknown = "unknown"
 
 func normalizeCredentialTransition(transition string) string {
 	switch transition {
-	case CredentialTransitionRegister, CredentialTransitionInstall, CredentialTransitionSuspend,
-		CredentialTransitionUnload, CredentialTransitionReplay:
+	case BadgeTransitionRegister, BadgeTransitionInstall, BadgeTransitionSuspend,
+		BadgeTransitionUnload, BadgeTransitionReplay:
 		return transition
 	default:
-		return CredentialTransitionUnknown
+		return BadgeTransitionUnknown
 	}
 }
 
 func normalizeCredentialTransitionResult(result string) string {
 	switch result {
-	case CredentialTransitionOK, CredentialTransitionRejected, CredentialTransitionIndeterminate, CredentialTransitionFailed:
+	case BadgeTransitionOK, BadgeTransitionRejected, BadgeTransitionIndeterminate, BadgeTransitionFailed:
 		return result
 	default:
-		return CredentialTransitionUnknown
+		return BadgeTransitionUnknown
 	}
 }
 

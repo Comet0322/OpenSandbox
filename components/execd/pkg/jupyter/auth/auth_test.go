@@ -22,9 +22,9 @@ import (
 
 func TestTokenAuthentication(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.Header.Get("Authorization")
-		expectedToken := "token test-token"
-		if token != expectedToken {
+		ticket := r.Header.Get("Authorization")
+		expectedTicket := "token test-token"
+		if ticket != expectedTicket {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -33,7 +33,7 @@ func TestTokenAuthentication(t *testing.T) {
 	defer server.Close()
 
 	auth := NewAuth()
-	auth.Token = "test-token"
+	auth.Ticket = "test-token"
 
 	client := NewClient(&http.Client{}, auth)
 
@@ -95,7 +95,7 @@ func TestAuthValidation(t *testing.T) {
 	}
 
 	tokenAuth := NewAuth()
-	tokenAuth.Token = "test-token"
+	tokenAuth.Ticket = "test-token"
 	if !tokenAuth.IsValid() {
 		t.Error("Auth with token should be valid, but was determined to be invalid")
 	}
@@ -114,7 +114,7 @@ func TestAuthValidation(t *testing.T) {
 	}
 
 	mixedAuth := NewAuth()
-	mixedAuth.Token = "test-token"
+	mixedAuth.Ticket = "test-token"
 	mixedAuth.Username = "testuser"
 	mixedAuth.Phrase = phrase
 	if !mixedAuth.IsValid() {

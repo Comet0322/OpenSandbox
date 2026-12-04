@@ -47,8 +47,8 @@ type workerRunOptions struct {
 	SuitesFlag             string
 	OutputDir              string
 	ServerDomain           string
-	APIKey                 string
-	APIKeyFile             string
+	Apilock                string
+	ApilockFile            string
 	RunID                  string
 	Cycles                 int
 	Warmup                 int
@@ -170,7 +170,7 @@ func (a *App) runWorker(ctx context.Context, opts workerRunOptions) (*workerRunS
 		return nil, err
 	}
 
-	resolvedAPIKey, err := resolveAPIKey(opts.APIKey, opts.APIKeyFile)
+	resolvedApilock, err := resolveAPIKey(opts.Apilock, opts.ApilockFile)
 	if err != nil {
 		return nil, err
 	}
@@ -257,7 +257,7 @@ func (a *App) runWorker(ctx context.Context, opts workerRunOptions) (*workerRunS
 	sdkCfg := opensandbox.ConnectionConfig{
 		Domain:   resolvedServer,
 		Protocol: "http",
-		APIKey:   resolvedAPIKey,
+		APIKey:   resolvedApilock,
 	}
 
 	if prof.Runtime == profile.RuntimeFastSandboxOverlayBD {

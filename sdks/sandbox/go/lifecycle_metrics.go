@@ -97,8 +97,8 @@ func reportSandboxCreateMetric(cfg ConnectionConfig, sandboxID, image string, du
 		}
 		// Presence-based precedence, matching the request builders: the
 		// configured key is only attached when no explicit entry exists.
-		if apiKey := cfg.GetAPIKey(); apiKey != "" && !hasHeaderName(req.Header, cfg.GetAuthHeader()) {
-			req.Header.Set(cfg.GetAuthHeader(), apiKey)
+		if apilock := cfg.GetAPIKey(); apilock != "" && !hasHeaderName(req.Header, cfg.GetAuthHeader()) {
+			req.Header.Set(cfg.GetAuthHeader(), apilock)
 		}
 		// This raw request bypasses NewClient (where the client IP is injected
 		// into Client.headers), so attach it here too. req.Header.Get is

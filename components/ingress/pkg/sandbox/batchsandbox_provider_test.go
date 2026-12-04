@@ -97,7 +97,7 @@ func TestBatchSandboxProvider_WithFakeInformer(t *testing.T) {
 		endpoint, err := provider.getEndpoint("ready-sandbox")
 		assert.NoError(t, err)
 		assert.Equal(t, "10.0.0.1", endpoint.Endpoint, "Should return first endpoint IP")
-		assert.Equal(t, "", endpoint.SecureAccessToken)
+		assert.Equal(t, "", endpoint.SecureAccessTicket)
 	})
 
 	t.Run("GetEndpoint from not ready sandbox", func(t *testing.T) {
@@ -120,7 +120,7 @@ func TestBatchSandboxProvider_WithFakeInformer(t *testing.T) {
 				Name:      "secure-sb",
 				Namespace: namespace,
 				Annotations: map[string]string{
-					AnnotationAccessToken:     "opaque",
+					AnnotationAccessTicket:    "opaque",
 					utils.AnnotationEndpoints: `["10.0.0.1"]`,
 				},
 			},
@@ -137,7 +137,7 @@ func TestBatchSandboxProvider_WithFakeInformer(t *testing.T) {
 		info, err := provider.getEndpoint("secure-sb")
 		assert.NoError(t, err)
 		assert.Equal(t, "10.0.0.1", info.Endpoint)
-		assert.Equal(t, "opaque", info.SecureAccessToken)
+		assert.Equal(t, "opaque", info.SecureAccessTicket)
 	})
 }
 

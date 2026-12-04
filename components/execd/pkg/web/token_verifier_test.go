@@ -31,8 +31,8 @@ func TestAccessTokenHashedVerifierFormat(t *testing.T) {
 	prevBinding := binding.Apply(nil)
 	t.Cleanup(func() { binding.Apply(prevBinding) })
 
-	rawToken := "derived-raw-token-abc123"
-	sum := sha256.Sum256([]byte(rawToken))
+	rawTicket := "derived-raw-token-abc123"
+	sum := sha256.Sum256([]byte(rawTicket))
 	verifierHex := hex.EncodeToString(sum[:])
 	envValue := "sha256:v1:nonce_xyz_123456:" + verifierHex
 
@@ -59,7 +59,7 @@ func TestAccessTokenHashedVerifierFormat(t *testing.T) {
 
 	// Presenting the derived raw token -> allowed
 	req = httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTicketHeader, rawToken)
+	req.Header.Set(model.ApiAccessTicketHeader, rawTicket)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.NotEqual(t, http.StatusUnauthorized, w.Code)
@@ -69,9 +69,9 @@ func TestAccessTokenTwoSegmentSha256Format(t *testing.T) {
 	prevBinding := binding.Apply(nil)
 	t.Cleanup(func() { binding.Apply(prevBinding) })
 
-	rawToken := "two-segment-raw-token"
-	sum := sha256.Sum256([]byte(rawToken))
-	envValue := binding.AccessTokenHashPrefix + hex.EncodeToString(sum[:])
+	rawTicket := "two-segment-raw-token"
+	sum := sha256.Sum256([]byte(rawTicket))
+	envValue := binding.AccessTicketHashPrefix + hex.EncodeToString(sum[:])
 
 	r := NewRouter(envValue)
 
@@ -84,7 +84,7 @@ func TestAccessTokenTwoSegmentSha256Format(t *testing.T) {
 
 	// Presenting the raw token -> allowed
 	req = httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	req.Header.Set(model.ApiAccessTicketHeader, rawToken)
+	req.Header.Set(model.ApiAccessTicketHeader, rawTicket)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	require.NotEqual(t, http.StatusUnauthorized, w.Code)

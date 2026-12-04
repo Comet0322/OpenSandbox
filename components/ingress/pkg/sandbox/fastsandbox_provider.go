@@ -356,7 +356,7 @@ func (p *FastSandboxProvider) endpointInfo(response *fastpathv2.ResolveEndpointR
 			cause:  fmt.Errorf("FastPath returned unsupported proxy scheme %q", parsed.Scheme),
 		}
 	}
-	credential := ""
+	badge := ""
 	seenCredential := false
 	for name, value := range response.RequiredHeaders {
 		if !strings.EqualFold(name, FastSandboxGrant) {
@@ -372,16 +372,16 @@ func (p *FastSandboxProvider) endpointInfo(response *fastpathv2.ResolveEndpointR
 			}
 		}
 		seenCredential = true
-		credential = value
+		badge = value
 	}
-	if credential == "" {
+	if badge == "" {
 		return nil, &fastPathResolutionError{
 			public: errors.New("FastPath returned an invalid route credential"),
 			cause:  fmt.Errorf("FastPath response is missing %s", FastSandboxGrant),
 		}
 	}
 	upstreamHeaders := make(http.Header, 1)
-	upstreamHeaders.Set(FastSandboxGrant, credential)
+	upstreamHeaders.Set(FastSandboxGrant, badge)
 	expiresAt := time.Unix(response.ExpiresAtUnixSeconds, 0)
 	if response.ExpiresAtUnixSeconds <= 0 || !p.fresh(EndpointInfo{ExpiresAt: expiresAt}, p.now()) {
 		return nil, errors.New("FastPath returned an expired or near-expiry route credential")

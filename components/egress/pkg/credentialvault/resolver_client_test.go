@@ -39,7 +39,7 @@ import (
 func resolverTestInput() ResolveInput {
 	return ResolveInput{
 		Subject:     "sbx_01HZYEXAMPLE",
-		Credential:  "spi-signer",
+		Badge:       "spi-signer",
 		Binding:     "internal-api",
 		Destination: ResolveDestination{Scheme: "https", Authority: "api.internal.example.com:443", SNI: "api.internal.example.com"},
 		Request:     ResolveRequestFrame{Method: "GET", Host: "api.internal.example.com", Path: "/v1/foo", Headers: map[string]string{"accept": "application/json"}},
@@ -127,7 +127,7 @@ func TestMarshalResolveInputValidation(t *testing.T) {
 
 	cases := []func(*ResolveInput){
 		func(i *ResolveInput) { i.Subject = "" },
-		func(i *ResolveInput) { i.Credential = "" },
+		func(i *ResolveInput) { i.Badge = "" },
 		func(i *ResolveInput) { i.Binding = "" },
 		func(i *ResolveInput) { i.Destination.Scheme = "ftp" },
 		func(i *ResolveInput) { i.Destination.Authority = "" },

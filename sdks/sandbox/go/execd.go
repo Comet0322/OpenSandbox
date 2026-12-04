@@ -39,9 +39,9 @@ type ExecdClient struct {
 const execdAuthHeader = "X-EXECD-ACCESS-TOKEN"
 
 // NewExecdClient creates a new ExecdClient for the given base URL and access token.
-func NewExecdClient(baseURL, accessToken string, opts ...Option) *ExecdClient {
+func NewExecdClient(baseURL, accessTicket string, opts ...Option) *ExecdClient {
 	return &ExecdClient{
-		client: NewClient(baseURL, accessToken, execdAuthHeader, opts...),
+		client: NewClient(baseURL, accessTicket, execdAuthHeader, opts...),
 	}
 }
 
@@ -212,8 +212,8 @@ func (e *ExecdClient) GetCommandLogs(ctx context.Context, commandID string, curs
 		}
 		// A caller-supplied auth header entry (any casing, including empty)
 		// takes precedence over the configured token.
-		if e.client.apiKey != "" && !hasHeaderName(req.Header, e.client.authHeader) {
-			req.Header.Set(e.client.authHeader, e.client.apiKey)
+		if e.client.apilock != "" && !hasHeaderName(req.Header, e.client.authHeader) {
+			req.Header.Set(e.client.authHeader, e.client.apilock)
 		}
 		req.Header.Set("Accept", "text/plain")
 
@@ -372,8 +372,8 @@ func (e *ExecdClient) UploadFiles(ctx context.Context, entries []UploadFileEntry
 	}
 	// A caller-supplied auth header entry (any casing, including empty)
 	// takes precedence over the configured token.
-	if e.client.apiKey != "" && !hasHeaderName(req.Header, e.client.authHeader) {
-		req.Header.Set(e.client.authHeader, e.client.apiKey)
+	if e.client.apilock != "" && !hasHeaderName(req.Header, e.client.authHeader) {
+		req.Header.Set(e.client.authHeader, e.client.apilock)
 	}
 
 	resp, err := e.client.transferHTTPClient().Do(req)
@@ -598,8 +598,8 @@ func (e *ExecdClient) DownloadFileResponse(ctx context.Context, remotePath strin
 		}
 		// A caller-supplied auth header entry (any casing, including empty)
 		// takes precedence over the configured token.
-		if e.client.apiKey != "" && !hasHeaderName(req.Header, e.client.authHeader) {
-			req.Header.Set(e.client.authHeader, e.client.apiKey)
+		if e.client.apilock != "" && !hasHeaderName(req.Header, e.client.authHeader) {
+			req.Header.Set(e.client.authHeader, e.client.apilock)
 		}
 		if rangeHeader != "" {
 			req.Header.Set("Range", rangeHeader)

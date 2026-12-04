@@ -111,7 +111,7 @@ func BenchmarkSubjectRecordSnapshot(b *testing.B) {
 				store := credentialvault.NewSubjectStore()
 				req := credentialvault.CreateRequest{Credentials: []credentialvault.Credential{{Name: "fixture", Source: json.RawMessage(`{"type":"inline","value":"fixture-value"}`)}}}
 				for i := 0; i < bindings; i++ {
-					req.Bindings = append(req.Bindings, credentialvault.Binding{Name: fmt.Sprintf("binding-%04d", i), Match: credentialvault.Match{Schemes: []string{"https"}, Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{fmt.Sprintf("/api/%d/*", i)}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-Benchmark", Credential: "fixture"}})
+					req.Bindings = append(req.Bindings, credentialvault.Binding{Name: fmt.Sprintf("binding-%04d", i), Match: credentialvault.Match{Schemes: []string{"https"}, Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{fmt.Sprintf("/api/%d/*", i)}}, Auth: credentialvault.Auth{Type: "apiKey", Name: "X-Benchmark", Badge: "fixture"}})
 				}
 				pol, err := policy.ParsePolicy(`{"defaultAction":"deny","egress":[{"action":"allow","target":"api.example.com"}]}`)
 				if err != nil {
@@ -201,11 +201,11 @@ func (c *subjectBenchChild) exchange(tb testing.TB, value any) map[string]any {
 }
 func subjectBenchLaunch(tb testing.TB, n int) (*subjectBenchChild, mitmproxy.SubjectRevisionIPCConfig) {
 	tb.Helper()
-	token, err := revision.NewSessionToken()
+	ticket, err := revision.NewSessionToken()
 	if err != nil {
 		tb.Fatal(err)
 	}
-	h := mitmproxy.SubjectRevisionIPCConfig{SocketPath: filepath.Join(tb.TempDir(), "subject.sock"), SessionToken: token, ControlGeneration: "subject-benchmark", MaxSnapshotBytes: 262144, TLSAdmission: true}
+	h := mitmproxy.SubjectRevisionIPCConfig{SocketPath: filepath.Join(tb.TempDir(), "subject.sock"), SessionTicket: ticket, ControlGeneration: "subject-benchmark", MaxSnapshotBytes: 262144, TLSAdmission: true}
 	cmd := exec.Command("python3", "tests/bench_subject_revision.py", "--ipc")
 	cmd.Stderr = os.Stderr
 	input, err := cmd.StdinPipe()
@@ -236,7 +236,7 @@ func subjectBenchLaunch(tb testing.TB, n int) (*subjectBenchChild, mitmproxy.Sub
 		_ = output.Close()
 	})
 	c := &subjectBenchChild{input: input, output: json.NewDecoder(output)}
-	if c.exchange(tb, map[string]any{"socket": h.SocketPath, "token": token, "subjects": n})["ready"] != true {
+	if c.exchange(tb, map[string]any{"socket": h.SocketPath, "token": ticket, "subjects": n})["ready"] != true {
 		tb.Fatal("receiver not ready")
 	}
 	return c, h
@@ -263,7 +263,7 @@ func subjectBenchWorker(tb testing.TB, n int, bindings int) (*fastSandboxPolicyS
 	d := s.subjectDrain
 	ctx, cancel := context.WithCancel(context.Background())
 	tb.Cleanup(func() { cancel(); <-d.done })
-	client, err := revision.NewSubjectLifecycleClient(h.SocketPath, h.SessionToken, h.ControlGeneration)
+	client, err := revision.NewSubjectLifecycleClient(h.SocketPath, h.SessionTicket, h.ControlGeneration)
 	if err != nil {
 		tb.Fatal(err)
 	}

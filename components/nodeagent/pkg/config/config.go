@@ -72,8 +72,8 @@ type Config struct {
 	OSSBucket            string
 	OSSKeyPrefix         string
 	OSSAccessKeyID       string
-	OSSAccessKeySecret   string
-	OSSSessionToken      string
+	OSSAccessKeySealed   string
+	OSSSessionTicket     string
 	MemoryBudgetBytes    int64
 	PerSandboxQueueBytes int64
 	PerSandboxRateLimit  float64
@@ -111,8 +111,8 @@ func Load() (Config, error) {
 		OSSBucket:          strings.TrimSpace(os.Getenv("NODEAGENT_OSS_BUCKET")),
 		OSSKeyPrefix:       strings.Trim(strings.TrimSpace(os.Getenv("NODEAGENT_OSS_KEY_PREFIX")), "/"),
 		OSSAccessKeyID:     strings.TrimSpace(os.Getenv("OSS_ACCESS_KEY_ID")),
-		OSSAccessKeySecret: strings.TrimSpace(os.Getenv("OSS_ACCESS_KEY_SECRET")),
-		OSSSessionToken:    strings.TrimSpace(os.Getenv("OSS_SESSION_TOKEN")),
+		OSSAccessKeySealed: strings.TrimSpace(os.Getenv("OSS_ACCESS_KEY_SECRET")),
+		OSSSessionTicket:   strings.TrimSpace(os.Getenv("OSS_SESSION_TOKEN")),
 		DropPolicy:         envDefault("NODEAGENT_DROP_POLICY", "block"),
 		ServerAddr:         envDefault("NODEAGENT_SERVER_ADDR", ":8080"),
 		PprofAddr:          strings.TrimSpace(os.Getenv("NODEAGENT_PPROF_ADDR")),
@@ -206,7 +206,7 @@ func (c Config) validate() []error {
 			}
 		}
 	case SinkOSS:
-		if c.OSSEndpoint == "" || c.OSSBucket == "" || c.OSSAccessKeyID == "" || c.OSSAccessKeySecret == "" {
+		if c.OSSEndpoint == "" || c.OSSBucket == "" || c.OSSAccessKeyID == "" || c.OSSAccessKeySealed == "" {
 			errs = append(errs, errors.New("OSS endpoint, bucket, access key ID, and access key secret are required"))
 		}
 		if c.OSSKeyPrefix == "" || unsafeObjectPrefix(c.OSSKeyPrefix) {

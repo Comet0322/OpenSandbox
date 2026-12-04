@@ -33,9 +33,9 @@ const egressAuthHeader = "OPENSANDBOX-EGRESS-AUTH"
 // (e.g. "http://localhost:18080").
 // authToken is the value for the OPENSANDBOX-EGRESS-AUTH header; pass ""
 // if the sidecar does not require authentication.
-func NewEgressClient(baseURL, authToken string, opts ...Option) *EgressClient {
+func NewEgressClient(baseURL, authTicket string, opts ...Option) *EgressClient {
 	return &EgressClient{
-		Client: NewClient(baseURL, authToken, egressAuthHeader, opts...),
+		Client: NewClient(baseURL, authTicket, egressAuthHeader, opts...),
 	}
 }
 

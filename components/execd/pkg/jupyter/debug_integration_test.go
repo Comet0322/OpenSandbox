@@ -24,8 +24,8 @@ import (
 // TestDebugServerIntegration logs real server interactions for debugging.
 func TestDebugServerIntegration(t *testing.T) {
 	jupyterURL := getEnv("JUPYTER_URL", "")
-	jupyterToken := getEnv("JUPYTER_TOKEN", "")
-	if jupyterURL == "" || jupyterToken == "" {
+	jupyterTicket := getEnv("JUPYTER_TOKEN", "")
+	if jupyterURL == "" || jupyterTicket == "" {
 		t.Skip("JUPYTER_URL and JUPYTER_TOKEN environment variables must be set to run this test")
 	}
 
@@ -36,7 +36,7 @@ func TestDebugServerIntegration(t *testing.T) {
 	}
 
 	client := NewClient(jupyterURL,
-		WithToken(jupyterToken),
+		WithToken(jupyterTicket),
 		WithHTTPClient(httpClient))
 
 	t.Run("Validate Authentication", func(t *testing.T) {
@@ -53,7 +53,7 @@ func TestDebugServerIntegration(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Failed to create request: %v", err)
 		}
-		req.Header.Set("Authorization", fmt.Sprintf("Token %s", jupyterToken))
+		req.Header.Set("Authorization", fmt.Sprintf("Token %s", jupyterTicket))
 
 		t.Logf("Sending request to /api endpoint...")
 		resp, err := httpClient.Do(req)
@@ -79,17 +79,17 @@ func TestDebugServerIntegration(t *testing.T) {
 	t.Run("Test Different Header Combinations", func(t *testing.T) {
 		headerSets := []map[string]string{
 			{
-				"Authorization": fmt.Sprintf("Token %s", jupyterToken),
+				"Authorization": fmt.Sprintf("Token %s", jupyterTicket),
 			},
 			{
-				"Authorization": fmt.Sprintf("Token %s", jupyterToken),
-				"X-XSRFToken":   jupyterToken[:16], // Use first 16 characters of token as XSRF token attempt
+				"Authorization": fmt.Sprintf("Token %s", jupyterTicket),
+				"X-XSRFToken":   jupyterTicket[:16], // Use first 16 characters of token as XSRF token attempt
 			},
 			{
-				"Authorization": fmt.Sprintf("token %s", jupyterToken), // lowercase token
+				"Authorization": fmt.Sprintf("token %s", jupyterTicket), // lowercase token
 			},
 			{
-				"Cookie": fmt.Sprintf("_xsrf=%s; jupyter_token=%s", jupyterToken[:16], jupyterToken),
+				"Cookie": fmt.Sprintf("_xsrf=%s; jupyter_token=%s", jupyterTicket[:16], jupyterTicket),
 			},
 		}
 

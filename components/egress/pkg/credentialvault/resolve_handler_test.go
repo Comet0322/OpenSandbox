@@ -127,7 +127,7 @@ func TestResolveGroupSendsBodyDigestOnlyToOptedInBindings(t *testing.T) {
 	require.Equal(t, "sha256", state.Bindings[0].Auth.BodyDigest)
 	snapshot, err := store.ActiveSnapshot()
 	require.NoError(t, err)
-	require.Equal(t, &ExchangeRef{Credential: "spi-signer", BodyDigest: "sha256"}, snapshot.Bindings[0].Exchange)
+	require.Equal(t, &ExchangeRef{Badge: "spi-signer", BodyDigest: "sha256"}, snapshot.Bindings[0].Exchange)
 
 	handler := NewResolveHandler(func(*http.Request) (ResolveAccess, *ResolveAccessError) {
 		return ResolveAccess{SandboxID: "sbx_digest", Store: store}, nil
@@ -205,7 +205,7 @@ func TestResolveHandlerHappyPath(t *testing.T) {
 	recorded := h.client.recorded()
 	require.Len(t, recorded, 1)
 	require.Equal(t, "sbx_01HZYEXAMPLE", recorded[0].Subject)
-	require.Equal(t, "spi-signer", recorded[0].Credential)
+	require.Equal(t, "spi-signer", recorded[0].Badge)
 	require.Equal(t, "internal-api", recorded[0].Binding)
 	require.Equal(t, ResolveDestination{
 		Scheme:    "https",
@@ -222,7 +222,7 @@ func TestResolveHandlerHappyPath(t *testing.T) {
 	require.Equal(t, 1, h.newCalls)
 	require.Len(t, h.audits, 1)
 	require.Equal(t, "resolved", h.audits[0].Resolution)
-	require.Equal(t, "spi-signer", h.audits[0].Credential)
+	require.Equal(t, "spi-signer", h.audits[0].Badge)
 	require.Equal(t, "internal-api", h.audits[0].Binding)
 	require.Equal(t, "api.internal.example.com", h.audits[0].TargetHost)
 	require.Equal(t, "sbx_01HZYEXAMPLE", h.audits[0].Subject)
@@ -448,7 +448,7 @@ func TestResolveHandlerUnknownSubjectsAndBindings(t *testing.T) {
 		Bindings: []Binding{{
 			Name:  "static-api",
 			Match: Match{Hosts: []string{"api.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-			Auth:  Auth{Type: "bearer", Credential: "inline-cred"},
+			Auth:  Auth{Type: "bearer", Badge: "inline-cred"},
 		}},
 	}, testExchangePolicy(t))
 	require.NoError(t, err)
@@ -508,7 +508,7 @@ func TestResolveHandlerScopedInvalidationUnrelatedMutationSucceeds(t *testing.T)
 		Bindings: &BindingMutationSet{Add: []Binding{{
 			Name:  "other-api",
 			Match: Match{Hosts: []string{"other.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-			Auth:  Auth{Type: "bearer", Credential: "inline-2"},
+			Auth:  Auth{Type: "bearer", Badge: "inline-2"},
 		}}},
 	}, testCredentialPolicy(t, `{"defaultAction":"deny","egress":[
 		{"action":"allow","target":"api.internal.example.com"},
@@ -697,12 +697,12 @@ func TestResolveHandlerFailureMapping(t *testing.T) {
 }
 
 func TestResolveHandlerAuditNeverCarriesValues(t *testing.T) {
-	secret := "super-secret-bearer-value"
+	sealed := "super-secret-bearer-value"
 	h := newResolveHarness(t)
 	h.client.decision = &ResolverDecision{
-		Headers:    map[string]string{"authorization": "Bearer " + secret},
+		Headers:    map[string]string{"authorization": "Bearer " + sealed},
 		Suppress:   map[string]struct{}{"authorization": {}},
-		Redactions: []string{secret},
+		Redactions: []string{sealed},
 	}
 	h.client.unblock()
 
@@ -713,7 +713,7 @@ func TestResolveHandlerAuditNeverCarriesValues(t *testing.T) {
 	require.Equal(t, "resolved", event.Resolution)
 	encoded, err := json.Marshal(event)
 	require.NoError(t, err)
-	require.NotContains(t, string(encoded), secret)
+	require.NotContains(t, string(encoded), sealed)
 	require.NotContains(t, string(encoded), "Bearer")
 
 	// Denied outcomes carry no values either.
@@ -831,7 +831,7 @@ func TestDefaultResolveAuditEmitsStructuredFields(t *testing.T) {
 
 	defaultResolveAudit(ResolveAuditEvent{
 		Resolution: "resolved",
-		Credential: "spi-signer",
+		Badge:      "spi-signer",
 		Binding:    "internal-api",
 		TargetHost: "api.internal.example.com",
 		Subject:    "sbx-audit",
@@ -1008,7 +1008,7 @@ func newLimitedResolveHandler(t *testing.T, resolver testResolverClientFunc) *Re
 	third.Name = "third-api"
 	sibling := extra
 	sibling.Name = "static-api"
-	sibling.Auth = Auth{Type: "apiKey", Name: "X-Static", Credential: "static"}
+	sibling.Auth = Auth{Type: "apiKey", Name: "X-Static", Badge: "static"}
 	vault.Credentials = append(vault.Credentials, Credential{
 		Name: "static", Source: mustMarshal(map[string]string{"type": "inline", "value": "example"}),
 	})
@@ -1254,22 +1254,22 @@ func TestResolveHandlerGroupRecheckInvalidationAndUnrelatedMutation(t *testing.T
 				{
 					Name:  "b1",
 					Match: Match{Schemes: []string{"https"}, Hosts: []string{"*.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-					Auth:  Auth{Credential: "ex-1"},
+					Auth:  Auth{Badge: "ex-1"},
 				},
 				{
 					Name:  "b2",
 					Match: Match{Schemes: []string{"https"}, Hosts: []string{"api.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/v1/*"}},
-					Auth:  Auth{Credential: "ex-2"},
+					Auth:  Auth{Badge: "ex-2"},
 				},
 				{
 					Name:  "s1",
 					Match: Match{Schemes: []string{"https"}, Hosts: []string{"api.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/v1/*"}},
-					Auth:  Auth{Type: "apiKey", Name: "X-Static", Credential: "static-1"},
+					Auth:  Auth{Type: "apiKey", Name: "X-Static", Badge: "static-1"},
 				},
 				{
 					Name:  "unrelated",
 					Match: Match{Schemes: []string{"https"}, Hosts: []string{"other.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-					Auth:  Auth{Type: "apiKey", Name: "X-Other", Credential: "unrelated-cred"},
+					Auth:  Auth{Type: "apiKey", Name: "X-Other", Badge: "unrelated-cred"},
 				},
 			},
 		}

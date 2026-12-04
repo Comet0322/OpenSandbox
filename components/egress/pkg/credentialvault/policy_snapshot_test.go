@@ -138,7 +138,7 @@ func TestPolicySnapshotRevalidatesHTTPOnlyAndCredentialReferences(t *testing.T) 
 	require.NoError(t, err)
 	require.Equal(t, before, rendered)
 	store.mu.Lock()
-	delete(store.credentials, "gitlab-token")
+	delete(store.badges, "gitlab-token")
 	store.mu.Unlock()
 	_, err = store.FreezeForPolicy(allow)
 	require.ErrorIs(t, err, ErrInvalidCandidate)
@@ -238,7 +238,7 @@ func TestPolicySnapshotValidationErrorsRetainSafeContext(t *testing.T) {
 				// Simulate inconsistent internal state without invoking a write path that
 				// already rejects unknown references before this validation boundary.
 				store.mu.Lock()
-				delete(store.credentials, "gitlab-token")
+				delete(store.badges, "gitlab-token")
 				store.mu.Unlock()
 				wanted = append(wanted, `references unknown credential "gitlab-token"`)
 			case "ambiguity":

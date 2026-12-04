@@ -158,7 +158,7 @@ unmodified Jaeger JSON response as <output>/jaeger-raw.json.`,
 }
 
 func (a *App) newTraceProbeCmd() *cobra.Command {
-	var templateID, apiKey, outputDir, namespace, jaegerService string
+	var templateID, apilock, outputDir, namespace, jaegerService string
 	var full, writeRaw bool
 	var port int
 	var flushWait time.Duration
@@ -175,7 +175,7 @@ pulls the probed trace IDs into <output>/traces/<trace_id>.json.`,
 	}
 	cf := addClusterFlags(cmd, defaultProfileUsage)
 	cmd.Flags().StringVar(&templateID, "template-id", "", "Existing Succeeded server template ID (auto-detected if omitted)")
-	cmd.Flags().StringVar(&apiKey, "api-key", "", "Optional OpenSandbox API key (OPEN-SANDBOX-API-KEY header)")
+	cmd.Flags().StringVar(&apilock, "api-key", "", "Optional OpenSandbox API key (OPEN-SANDBOX-API-KEY header)")
 	cmd.Flags().BoolVar(&full, "full", false, "Also run Full Snapshot, Pause/Resume, and Ingress Wake-on-Access")
 	cmd.Flags().StringVarP(&outputDir, "output", "o", "", "Optional local directory to pull the probed traces into after the probe finishes")
 	cmd.Flags().BoolVar(&writeRaw, "raw", false, "When --output is set, also save raw Jaeger JSON")
@@ -201,7 +201,7 @@ pulls the probed trace IDs into <output>/traces/<trace_id>.json.`,
 		probeOpts := trace.ProbeOptions{
 			SystemNamespace: systemNS,
 			TemplateID:      templateID,
-			APIKey:          apiKey,
+			Apilock:         apilock,
 			Full:            full,
 		}
 		runner, err := trace.NewProxyProbeRunner(kc.RestConfig, probeOpts)

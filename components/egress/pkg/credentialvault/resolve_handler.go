@@ -183,7 +183,7 @@ func (h *ResolveHandler) acquireResolve(ctx context.Context, sandboxID string) f
 // only — credential values never appear.
 type ResolveAuditEvent struct {
 	Resolution string // resolved | denied | timeout
-	Credential string
+	Badge      string
 	Binding    string
 	TargetHost string
 	Subject    string
@@ -194,7 +194,7 @@ func defaultResolveAudit(event ResolveAuditEvent) {
 	log.Logger.With(
 		slogger.Field{Key: "opensandbox.event", Value: "egress.credential.resolve"},
 		slogger.Field{Key: "resolution", Value: event.Resolution},
-		slogger.Field{Key: "credential", Value: event.Credential},
+		slogger.Field{Key: "credential", Value: event.Badge},
 		slogger.Field{Key: "binding", Value: event.Binding},
 		slogger.Field{Key: "target.host", Value: event.TargetHost},
 		slogger.Field{Key: "subject", Value: event.Subject},
@@ -276,7 +276,7 @@ func (h *ResolveHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeResolveError(w, http.StatusConflict, "resolution invalidated")
 		return
 	}
-	event.Credential = capture.Credential
+	event.Badge = capture.Badge
 	frame, err = capture.requestFrame(frame)
 	if err != nil {
 		writeResolveError(w, http.StatusBadRequest, "request body digest required")
@@ -300,7 +300,7 @@ func (h *ResolveHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer release()
 	decision, err := client.Resolve(resolveCtx, ResolveInput{
 		Subject:     access.SandboxID,
-		Credential:  capture.Credential,
+		Badge:       capture.Badge,
 		Binding:     document.Binding,
 		Destination: destination,
 		Request:     frame,
@@ -399,7 +399,7 @@ func (h *ResolveHandler) serveGroup(w http.ResponseWriter, r *http.Request, docu
 	clients := make([]ResolverClient, len(group.Exchanges))
 	frames := make([]ResolveRequestFrame, len(group.Exchanges))
 	for i, capture := range group.Exchanges {
-		events[i].Credential = capture.Credential
+		events[i].Badge = capture.Badge
 		frames[i], err = capture.requestFrame(frame)
 		if err != nil {
 			writeResolveError(w, http.StatusBadRequest, "request body digest required")
@@ -443,7 +443,7 @@ func (h *ResolveHandler) serveGroup(w http.ResponseWriter, r *http.Request, docu
 			defer release()
 			decision, resolveErr := client.Resolve(resolveCtx, ResolveInput{
 				Subject:     access.SandboxID,
-				Credential:  capItem.Credential,
+				Badge:       capItem.Badge,
 				Binding:     bindingName,
 				Destination: destination,
 				Request:     frames[idx],
@@ -932,7 +932,7 @@ func writeResolveJSON(w http.ResponseWriter, status int, document resolveEndpoin
 // delete/recreate wraparound are detectable, unrelated mutations do not
 // invalidate (D12). No active-snapshot tag — it flips on unrelated mutations.
 type ResolveCapture struct {
-	Credential  string
+	Badge       string
 	Endpoint    string
 	Revision    int64
 	Fingerprint [sha256.Size]byte
@@ -962,7 +962,7 @@ func (v *Store) CaptureResolve(bindingName string) (ResolveCapture, error) {
 	if !ok || binding.Auth.Type != "" {
 		return ResolveCapture{}, ErrNotFound
 	}
-	credential, ok := v.credentials[binding.Auth.Credential]
+	credential, ok := v.badges[binding.Auth.Badge]
 	if !ok || credential.SourceType != "exchange" {
 		return ResolveCapture{}, ErrNotFound
 	}
@@ -971,7 +971,7 @@ func (v *Store) CaptureResolve(bindingName string) (ResolveCapture, error) {
 		return ResolveCapture{}, ErrNotFound
 	}
 	return ResolveCapture{
-		Credential:  credential.Name,
+		Badge:       credential.Name,
 		Endpoint:    exchange.endpoint,
 		Revision:    v.revision,
 		Fingerprint: resolveFingerprint(binding, credential.raw),
@@ -1019,7 +1019,7 @@ func (v *Store) CaptureResolveGroup(exchangeBindings, siblingBindings []string) 
 		if !ok || binding.Auth.Type != "" {
 			return ResolveGroupCapture{}, ErrNotFound
 		}
-		credential, ok := v.credentials[binding.Auth.Credential]
+		credential, ok := v.badges[binding.Auth.Badge]
 		if !ok || credential.SourceType != "exchange" {
 			return ResolveGroupCapture{}, ErrNotFound
 		}
@@ -1028,7 +1028,7 @@ func (v *Store) CaptureResolveGroup(exchangeBindings, siblingBindings []string) 
 			return ResolveGroupCapture{}, ErrNotFound
 		}
 		exchanges = append(exchanges, ResolveCapture{
-			Credential:  credential.Name,
+			Badge:       credential.Name,
 			Endpoint:    exchange.endpoint,
 			Revision:    v.revision,
 			Fingerprint: resolveFingerprint(binding, credential.raw),
@@ -1041,7 +1041,7 @@ func (v *Store) CaptureResolveGroup(exchangeBindings, siblingBindings []string) 
 		if !ok || binding.Auth.Type == "" {
 			return ResolveGroupCapture{}, ErrNotFound
 		}
-		fp, ok := staticBindingFingerprint(binding, v.credentials)
+		fp, ok := staticBindingFingerprint(binding, v.badges)
 		if !ok {
 			return ResolveGroupCapture{}, ErrNotFound
 		}
@@ -1054,19 +1054,19 @@ func (v *Store) CaptureResolveGroup(exchangeBindings, siblingBindings []string) 
 	}, nil
 }
 
-func staticBindingFingerprint(binding Binding, credentials map[string]record) ([sha256.Size]byte, bool) {
+func staticBindingFingerprint(binding Binding, badges map[string]record) ([sha256.Size]byte, bool) {
 	refSet := make(map[string]struct{})
-	if binding.Auth.Credential != "" {
-		refSet[binding.Auth.Credential] = struct{}{}
+	if binding.Auth.Badge != "" {
+		refSet[binding.Auth.Badge] = struct{}{}
 	}
 	for _, header := range binding.Auth.Headers {
-		if header.Credential != "" {
-			refSet[header.Credential] = struct{}{}
+		if header.Badge != "" {
+			refSet[header.Badge] = struct{}{}
 		}
 	}
 	for _, sub := range binding.Auth.Substitutions {
-		if sub.Credential != "" {
-			refSet[sub.Credential] = struct{}{}
+		if sub.Badge != "" {
+			refSet[sub.Badge] = struct{}{}
 		}
 	}
 	refNames := make([]string, 0, len(refSet))
@@ -1086,7 +1086,7 @@ func staticBindingFingerprint(binding Binding, credentials map[string]record) ([
 	}
 	writeField("binding", bindingBytes)
 	for _, name := range refNames {
-		rec, ok := credentials[name]
+		rec, ok := badges[name]
 		if !ok {
 			return [sha256.Size]byte{}, false
 		}

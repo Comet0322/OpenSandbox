@@ -45,9 +45,9 @@ func WithHTTPClient(client *http.Client) ClientOption {
 	}
 }
 
-func WithToken(token string) ClientOption {
+func WithToken(ticket string) ClientOption {
 	return func(c *Client) {
-		c.Auth.Token = token
+		c.Auth.Ticket = ticket
 	}
 }
 
@@ -71,8 +71,8 @@ func NewClient(baseURL string, options ...ClientOption) *Client {
 	return client
 }
 
-func (c *Client) SetToken(token string) {
-	c.Auth.Token = token
+func (c *Client) SetToken(ticket string) {
+	c.Auth.Ticket = ticket
 }
 
 // ValidateAuth quickly checks that some auth data is present.
@@ -139,8 +139,8 @@ func (c *Client) ConnectToKernel(kernelId string) error {
 	if sessionID := c.executeClient.SessionID(); sessionID != "" {
 		query.Set("session_id", sessionID)
 	}
-	if c.Auth.Token != "" {
-		query.Set("token", c.Auth.Token)
+	if c.Auth.Ticket != "" {
+		query.Set("token", c.Auth.Ticket)
 	}
 
 	wsURL := fmt.Sprintf("%s://%s/api/kernels/%s/channels", scheme, parsedURL.Host, kernelId)

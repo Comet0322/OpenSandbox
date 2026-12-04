@@ -139,7 +139,7 @@ func startFastSandboxMitmproxyIfEnabled(gate *mitmproxy.HealthGate) (*mitmTransp
 // client's source IP. Same default location as the sidecar (per-Pod, one
 // egress process).
 func fastSandboxActiveSocketPath() string {
-	return envOrDefault(constants.EnvGrantProxySocket, constants.DefaultCredentialProxySocket)
+	return envOrDefault(constants.EnvGrantProxySocket, constants.DefaultBadgeProxySocket)
 }
 
 // startFastSandboxActiveSocket starts the subject-aware active vault API on the

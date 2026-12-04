@@ -15,14 +15,14 @@
 package auth
 
 type Auth struct {
-	Token    string
+	Ticket   string
 	Username string
 	Phrase   string
 }
 
 // Validate reports which auth mode is configured.
 func (a *Auth) Validate() string {
-	if a.Token != "" {
+	if a.Ticket != "" {
 		return "token"
 	}
 	if a.Username != "" {

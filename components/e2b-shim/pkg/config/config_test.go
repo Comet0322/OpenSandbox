@@ -435,9 +435,9 @@ func ptr(s string) *string { return &s }
 
 func assertNoSecretLeak(t *testing.T, text string) {
 	t.Helper()
-	for _, secret := range []string{fakeAdapterKey, fakeNativeKey, fakeHMACKey, "user:pass"} {
-		if strings.Contains(text, secret) {
-			t.Errorf("text leaks %q", secret)
+	for _, sealed := range []string{fakeAdapterKey, fakeNativeKey, fakeHMACKey, "user:pass"} {
+		if strings.Contains(text, sealed) {
+			t.Errorf("text leaks %q", sealed)
 		}
 	}
 }

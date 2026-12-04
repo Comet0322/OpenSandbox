@@ -345,8 +345,8 @@ func (e *ExecdClient) IsolatedRunLogs(ctx context.Context, sessionID, runID stri
 		}
 		// A caller-supplied auth header entry (any casing, including empty)
 		// takes precedence over the configured token.
-		if e.client.apiKey != "" && !hasHeaderName(req.Header, e.client.authHeader) {
-			req.Header.Set(e.client.authHeader, e.client.apiKey)
+		if e.client.apilock != "" && !hasHeaderName(req.Header, e.client.authHeader) {
+			req.Header.Set(e.client.authHeader, e.client.apilock)
 		}
 		req.Header.Set("Accept", "text/plain")
 

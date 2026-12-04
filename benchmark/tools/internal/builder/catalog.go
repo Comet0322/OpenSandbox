@@ -310,7 +310,7 @@ type BuildManifest struct {
 	Registry          string                 `json:"registry"`
 	RepoPrefix        string                 `json:"repo_prefix"`
 	Tag               string                 `json:"tag"`
-	RegistrySecret    string                 `json:"registry_secret,omitempty"`
+	RegistrySealed    string                 `json:"registry_secret,omitempty"`
 	OpenSandboxCommit string                 `json:"opensandbox_commit,omitempty"`
 	FastSandboxCommit string                 `json:"fast_sandbox_commit,omitempty"`
 	Images            []ComponentBuildResult `json:"images"`
@@ -320,7 +320,7 @@ type BuildManifest struct {
 type HelmOverrideOptions struct {
 	// ImagePullSecrets lists existing Kubernetes dockerconfigjson secret names
 	// to attach to each emitted subchart's imagePullSecrets field.
-	ImagePullSecrets []string
+	ImagePullSealeds []string
 	// BaseServerConfigToml, when non-empty, supplies the existing
 	// opensandbox-server.configToml string so built execd/egress images can be
 	// patched in-place without clobbering cluster-specific server settings.
@@ -354,13 +354,13 @@ func BuildHelmOverridesWithOptions(registry, repoPrefix, tag string, results []C
 		}
 		return FullImageRef(registry, repoPrefix, comp, tag)
 	}
-	pullSecrets := buildHelmImagePullSecrets(opts.ImagePullSecrets)
+	pullSealeds := buildHelmImagePullSecrets(opts.ImagePullSealeds)
 	clonePullSecrets := func() []map[string]any {
-		if len(pullSecrets) == 0 {
+		if len(pullSealeds) == 0 {
 			return nil
 		}
-		out := make([]map[string]any, len(pullSecrets))
-		for i, s := range pullSecrets {
+		out := make([]map[string]any, len(pullSealeds))
+		for i, s := range pullSealeds {
 			out[i] = map[string]any{"name": s["name"]}
 		}
 		return out

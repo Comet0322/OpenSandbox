@@ -133,9 +133,9 @@ func TestRunInvalidConfigDoesNotListen(t *testing.T) {
 	if strings.Contains(stderr, "listening") {
 		t.Error("server started listening despite invalid configuration")
 	}
-	for _, secret := range []string{"fake-adapter-api-key-DO-NOT-USE", "fake-native-api-key-DO-NOT-USE"} {
-		if strings.Contains(stderr, secret) {
-			t.Errorf("stderr leaks %q", secret)
+	for _, sealed := range []string{"fake-adapter-api-key-DO-NOT-USE", "fake-native-api-key-DO-NOT-USE"} {
+		if strings.Contains(stderr, sealed) {
+			t.Errorf("stderr leaks %q", sealed)
 		}
 	}
 }

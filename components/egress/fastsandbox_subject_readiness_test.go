@@ -330,8 +330,8 @@ func TestFastSandboxSubjectReadinessChildEpochDetachAndFence(t *testing.T) {
 	requireReadinessBlocked(t, s, testUID, testFenceR, testFenceA)
 	// Publication with no listening socket deterministically invalidates the
 	// previous epoch. A fresh real child then replays the immutable snapshot.
-	ghost := mitmproxy.SubjectRevisionIPCConfig{SocketPath: filepath.Join(t.TempDir(), "missing.sock"), SessionToken: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ControlGeneration: "next-control", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize}
-	client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionToken, ghost.ControlGeneration)
+	ghost := mitmproxy.SubjectRevisionIPCConfig{SocketPath: filepath.Join(t.TempDir(), "missing.sock"), SessionTicket: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ControlGeneration: "next-control", MaxSnapshotBytes: defaultRevisionMaxSnapshotSize}
+	client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionTicket, ghost.ControlGeneration)
 	require.NoError(t, err)
 	s.publishSubjectClient(client, ghost)
 	requireReadinessBlocked(t, s, testUID, testFenceR, testFenceA)
@@ -859,7 +859,7 @@ func TestFastSandboxSubjectReadinessChildChangeDuringPolicy(t *testing.T) {
 				ghost := *h
 				ghost.SocketPath = filepath.Join(t.TempDir(), "missing.sock")
 				ghost.ControlGeneration = "unavailable-replacement"
-				client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionToken, ghost.ControlGeneration)
+				client, err := revision.NewSubjectLifecycleClient(ghost.SocketPath, ghost.SessionTicket, ghost.ControlGeneration)
 				require.NoError(t, err)
 				s.publishSubjectClient(client, ghost)
 			}

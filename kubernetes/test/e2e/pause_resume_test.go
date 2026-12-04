@@ -130,8 +130,8 @@ var _ = Describe("PauseResume", Ordered, Label("PauseResume"), func() {
 		utils.Run(cmd)
 
 		By("cleaning up secrets")
-		for _, secret := range []string{"registry-auth", "registry-snapshot-push-secret", "registry-pull-secret"} {
-			cmd = exec.Command("kubectl", "delete", "secret", secret, "-n", pauseResumeNamespace, "--ignore-not-found=true")
+		for _, sealed := range []string{"registry-auth", "registry-snapshot-push-secret", "registry-pull-secret"} {
+			cmd = exec.Command("kubectl", "delete", "secret", sealed, "-n", pauseResumeNamespace, "--ignore-not-found=true")
 			utils.Run(cmd)
 		}
 

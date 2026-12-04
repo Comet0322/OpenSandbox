@@ -31,7 +31,7 @@ import (
 )
 
 // AccessTokenHashPrefix marks a SHA-256 hex digest in runtime-init payloads.
-const AccessTokenHashPrefix = "sha256:"
+const AccessTicketHashPrefix = "sha256:"
 
 // RuntimeBinding is the sandbox-scoped runtime state applied by
 // /internal/init. AccessTokenHash stores SHA-256(raw token); the raw token
@@ -120,10 +120,10 @@ func apply(b *RuntimeBinding, preserveTelemetry bool) *RuntimeBinding {
 func ParseAccessTokenHash(raw string) ([32]byte, error) {
 	var digest [32]byte
 	trimmed := strings.TrimSpace(raw)
-	if !strings.HasPrefix(trimmed, AccessTokenHashPrefix) {
-		return digest, fmt.Errorf("access token hash must use %s<hex> format", AccessTokenHashPrefix)
+	if !strings.HasPrefix(trimmed, AccessTicketHashPrefix) {
+		return digest, fmt.Errorf("access token hash must use %s<hex> format", AccessTicketHashPrefix)
 	}
-	decoded, err := hex.DecodeString(strings.TrimPrefix(trimmed, AccessTokenHashPrefix))
+	decoded, err := hex.DecodeString(strings.TrimPrefix(trimmed, AccessTicketHashPrefix))
 	if err != nil {
 		return digest, fmt.Errorf("access token hash is not valid hex: %w", err)
 	}
@@ -136,17 +136,17 @@ func ParseAccessTokenHash(raw string) ([32]byte, error) {
 
 // VerifyAccessToken reports whether the presented raw token matches the
 // binding's token hash. Comparison is constant time.
-func (b *RuntimeBinding) VerifyAccessToken(rawToken string) bool {
+func (b *RuntimeBinding) VerifyAccessToken(rawTicket string) bool {
 	if b == nil || !b.HasAccessToken {
 		return false
 	}
-	digest := sha256.Sum256([]byte(rawToken))
+	digest := sha256.Sum256([]byte(rawTicket))
 	return hmac.Equal(digest[:], b.AccessTokenHash[:])
 }
 
 // HashAccessToken hashes a raw token into the "sha256:<hex>" form expected by
 // /init callers (control-plane side helper and tests).
-func HashAccessToken(rawToken string) string {
-	digest := sha256.Sum256([]byte(rawToken))
-	return AccessTokenHashPrefix + hex.EncodeToString(digest[:])
+func HashAccessToken(rawTicket string) string {
+	digest := sha256.Sum256([]byte(rawTicket))
+	return AccessTicketHashPrefix + hex.EncodeToString(digest[:])
 }

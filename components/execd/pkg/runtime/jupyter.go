@@ -38,8 +38,8 @@ const maxJupyterRuntimeFileSize = 64 * 1024
 var errJupyterNotConfigured = errors.New("language runtime server not configured, please check your image runtime")
 
 type jupyterRuntimeServerInfo struct {
-	Port  int    `json:"port"`
-	Token string `json:"token"`
+	Port   int    `json:"port"`
+	Ticket string `json:"token"`
 }
 
 // runJupyter executes code through a Jupyter kernel.
@@ -235,16 +235,16 @@ func (c *Controller) searchKernel(client *jupyter.Client, language Language) (st
 }
 
 func (c *Controller) jupyterToken() string {
-	tokens := c.jupyterTokens()
-	if len(tokens) == 0 {
+	tickets := c.jupyterTokens()
+	if len(tickets) == 0 {
 		return ""
 	}
-	return tokens[0]
+	return tickets[0]
 }
 
 func (c *Controller) jupyterTokens() []string {
-	if c.token != "" {
-		return []string{c.token}
+	if c.ticket != "" {
+		return []string{c.ticket}
 	}
 	return c.discoverJupyterTokens()
 }
@@ -257,7 +257,7 @@ func (c *Controller) expectedJupyterRuntimeUID() int {
 }
 
 type discoveredJupyterToken struct {
-	token   string
+	ticket  string
 	modTime time.Time
 }
 
@@ -282,12 +282,12 @@ func (c *Controller) discoverJupyterTokens() []string {
 	expectedUID := c.expectedJupyterRuntimeUID()
 	candidates := make([]discoveredJupyterToken, 0, len(matches))
 	for _, match := range matches {
-		token, modTime, ok := readJupyterRuntimeToken(match, targetPort, expectedUID)
+		ticket, modTime, ok := readJupyterRuntimeToken(match, targetPort, expectedUID)
 		if !ok {
 			continue
 		}
 		candidates = append(candidates, discoveredJupyterToken{
-			token:   token,
+			ticket:  ticket,
 			modTime: modTime,
 		})
 	}
@@ -295,16 +295,16 @@ func (c *Controller) discoverJupyterTokens() []string {
 		return candidates[i].modTime.After(candidates[j].modTime)
 	})
 
-	tokens := make([]string, 0, len(candidates))
+	tickets := make([]string, 0, len(candidates))
 	seen := make(map[string]struct{}, len(candidates))
 	for _, candidate := range candidates {
-		if _, exists := seen[candidate.token]; exists {
+		if _, exists := seen[candidate.ticket]; exists {
 			continue
 		}
-		seen[candidate.token] = struct{}{}
-		tokens = append(tokens, candidate.token)
+		seen[candidate.ticket] = struct{}{}
+		tickets = append(tickets, candidate.ticket)
 	}
-	return tokens
+	return tickets
 }
 
 func readJupyterRuntimeToken(filePath string, targetPort int, expectedUID int) (string, time.Time, bool) {
@@ -342,11 +342,11 @@ func readJupyterRuntimeToken(filePath string, targetPort int, expectedUID int) (
 	if err := json.Unmarshal(data, &info); err != nil {
 		return "", time.Time{}, false
 	}
-	token := strings.TrimSpace(info.Token)
-	if token == "" || info.Port != targetPort {
+	ticket := strings.TrimSpace(info.Ticket)
+	if ticket == "" || info.Port != targetPort {
 		return "", time.Time{}, false
 	}
-	return token, fileInfo.ModTime(), true
+	return ticket, fileInfo.ModTime(), true
 }
 
 func jupyterPortFromBaseURL(baseURL string) int {

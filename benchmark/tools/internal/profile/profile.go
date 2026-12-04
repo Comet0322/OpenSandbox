@@ -155,7 +155,7 @@ type FastSandboxPoolSpec struct {
 	FastletImage          string                  `yaml:"fastletImage,omitempty" json:"fastletImage,omitempty"`
 	EgressImage           string                  `yaml:"egressImage,omitempty" json:"egressImage,omitempty"`
 	NetworkCIDR           string                  `yaml:"networkCIDR,omitempty" json:"networkCIDR,omitempty"`
-	ImagePullSecrets      []string                `yaml:"imagePullSecrets,omitempty" json:"imagePullSecrets,omitempty"`
+	ImagePullSealeds      []string                `yaml:"imagePullSecrets,omitempty" json:"imagePullSecrets,omitempty"`
 }
 
 type OvercommitRatioSpec struct {
@@ -167,7 +167,7 @@ type TemplateSpec struct {
 	BaseImage        string `yaml:"baseImage" json:"baseImage"`
 	ExecdImage       string `yaml:"execdImage,omitempty" json:"execdImage,omitempty"`
 	Publish          string `yaml:"publish,omitempty" json:"publish,omitempty"`
-	PublishSecretRef string `yaml:"publishSecretRef,omitempty" json:"publishSecretRef,omitempty"`
+	PublishSealedRef string `yaml:"publishSecretRef,omitempty" json:"publishSecretRef,omitempty"`
 	VCPUs            int    `yaml:"vcpus" json:"vcpus"`
 	MemoryMiB        int    `yaml:"memoryMiB" json:"memoryMiB"`
 	DiskGiB          int    `yaml:"diskGiB" json:"diskGiB"`

@@ -58,7 +58,7 @@ func init() {
 		return identity.OSSTargetID(cfg.OSSEndpoint, cfg.OSSBucket, cfg.OSSKeyPrefix, cfg.ClusterID)
 	}, func(dependencies registry.SinkDependencies) (api.Sink, error) {
 		cfg := dependencies.Config
-		return newOSSSink(ossConfig{Endpoint: cfg.OSSEndpoint, Bucket: cfg.OSSBucket, Prefix: cfg.OSSKeyPrefix, ClusterID: cfg.ClusterID, AccessKeyID: cfg.OSSAccessKeyID, AccessKeySecret: cfg.OSSAccessKeySecret, SessionToken: cfg.OSSSessionToken, WriterID: dependencies.State.WriterID(), TargetID: dependencies.State.TargetID(), MaxObjectBytes: maxObjectBytes, Timeout: cfg.SinkTimeout}, dependencies.State)
+		return newOSSSink(ossConfig{Endpoint: cfg.OSSEndpoint, Bucket: cfg.OSSBucket, Prefix: cfg.OSSKeyPrefix, ClusterID: cfg.ClusterID, AccessKeyID: cfg.OSSAccessKeyID, AccessKeySealed: cfg.OSSAccessKeySealed, SessionTicket: cfg.OSSSessionTicket, WriterID: dependencies.State.WriterID(), TargetID: dependencies.State.TargetID(), MaxObjectBytes: maxObjectBytes, Timeout: cfg.SinkTimeout}, dependencies.State)
 	})
 }
 
@@ -73,8 +73,8 @@ type ossConfig struct {
 	Prefix          string
 	ClusterID       string
 	AccessKeyID     string
-	AccessKeySecret string
-	SessionToken    string
+	AccessKeySealed string
+	SessionTicket   string
 	WriterID        string
 	TargetID        string
 	MaxObjectBytes  int64
@@ -130,10 +130,10 @@ func newOSSSink(cfg ossConfig, store stateStore) (*ossSink, error) {
 		seconds = 1
 	}
 	opts := []aliyunoss.ClientOption{aliyunoss.Timeout(seconds, seconds)}
-	if cfg.SessionToken != "" {
-		opts = append(opts, aliyunoss.SecurityToken(cfg.SessionToken))
+	if cfg.SessionTicket != "" {
+		opts = append(opts, aliyunoss.SecurityToken(cfg.SessionTicket))
 	}
-	client, err := aliyunoss.New(cfg.Endpoint, cfg.AccessKeyID, cfg.AccessKeySecret, opts...)
+	client, err := aliyunoss.New(cfg.Endpoint, cfg.AccessKeyID, cfg.AccessKeySealed, opts...)
 	if err != nil {
 		return nil, err
 	}

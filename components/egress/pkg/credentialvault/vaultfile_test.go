@@ -36,7 +36,7 @@ func sampleVaultFileBody() VaultFileBody {
 			{
 				Name:  "api",
 				Match: Match{Hosts: []string{"api.example.com"}},
-				Auth:  Auth{Type: "bearer", Credential: "tok"},
+				Auth:  Auth{Type: "bearer", Badge: "tok"},
 			},
 		},
 	}

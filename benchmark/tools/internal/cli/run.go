@@ -52,7 +52,7 @@ type runEvent struct {
 
 func (a *App) newRunCmd() *cobra.Command {
 	var kubeconfig, kubeContext, profilePath, suitesFlag, outputDir string
-	var workerBinary, moduleDir, serverDomain, apiKey, runID, runnerPod, templateID string
+	var workerBinary, moduleDir, serverDomain, apilock, runID, runnerPod, templateID string
 	var provision, teardown, keepRunner, allowDegradedTelemetry, noLeakAudit, asJSON bool
 	var cycles, warmup int
 	var leakAuditGrace, interSuiteCooldown time.Duration
@@ -261,8 +261,8 @@ then the worker result); the worker's exit code is propagated (2 = suite or audi
 			"--output", remoteBundleDir,
 			"--server", effectiveServer,
 		}
-		if apiKey != "" {
-			if err := rem.InjectBytes(ctx, ns, podName, []byte(apiKey), runner.DefaultRemoteAuthFilePath, 0o600); err != nil {
+		if apilock != "" {
+			if err := rem.InjectBytes(ctx, ns, podName, []byte(apilock), runner.DefaultRemoteAuthFilePath, 0o600); err != nil {
 				return err
 			}
 			workerArgs = append(workerArgs, "--api-key-file", runner.DefaultRemoteAuthFilePath)
@@ -338,7 +338,7 @@ then the worker result); the worker's exit code is propagated (2 = suite or audi
 	cmd.Flags().StringVar(&workerBinary, "worker-binary", "", "Optional pre-built static Linux opensandbox-bench binary (skips local cross-compilation)")
 	cmd.Flags().StringVar(&moduleDir, "module-dir", "", "Path to benchmark/tools Go module when auto cross-compiling")
 	cmd.Flags().StringVar(&serverDomain, "server", "", "Override in-cluster opensandbox-server host:port passed to worker")
-	cmd.Flags().StringVar(&apiKey, "api-key", "", "OpenSandbox API key passed to worker")
+	cmd.Flags().StringVar(&apilock, "api-key", "", "OpenSandbox API key passed to worker")
 	cmd.Flags().StringVar(&runID, "run-id", "", "Benchmark run identifier passed to worker")
 	cmd.Flags().StringVar(&runnerPod, "runner-pod", "", "Reuse (or create) a named Runner Pod in benchNamespace across runs; skips worker upload when SHA-256 matches and preserves the pod on exit unless --keep-runner=false is explicitly passed")
 	cmd.Flags().StringVar(&templateID, "template-id", "", "Use this server-catalog template ID as-is; the worker will not list or create templates")

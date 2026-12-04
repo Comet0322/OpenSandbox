@@ -58,15 +58,15 @@ func subjectBodyLimit(snapshotBytes int) (int, error) {
 
 type subjectIPCClient struct {
 	client *http.Client
-	token  string
+	ticket string
 }
 
-func newSubjectIPCClient(socketPath, sessionToken string) (*subjectIPCClient, error) {
-	base, err := NewUnixTransport(socketPath, sessionToken, 1)
+func newSubjectIPCClient(socketPath, sessionTicket string) (*subjectIPCClient, error) {
+	base, err := NewUnixTransport(socketPath, sessionTicket, 1)
 	if err != nil {
 		return nil, err
 	}
-	return &subjectIPCClient{client: base.client, token: base.token}, nil
+	return &subjectIPCClient{client: base.client, ticket: base.ticket}, nil
 }
 
 // post never propagates response bodies or transport error details.
@@ -81,7 +81,7 @@ func (c *subjectIPCClient) post(ctx context.Context, path string, body []byte) (
 	if err != nil {
 		return 0, nil, ErrInvalidTransport
 	}
-	request.Header.Set("Authorization", "Bearer "+c.token)
+	request.Header.Set("Authorization", "Bearer "+c.ticket)
 	request.Header.Set("Content-Type", "application/json")
 	request.Close = true
 	response, err := c.client.Do(request)
@@ -137,7 +137,7 @@ func (*SubjectTransportRejection) Unwrap() error    { return ErrTransportRejecte
 
 // NewSubjectUnixTransport constructs a transport without dialing. The server
 // must have the same control generation, token, and snapshot limit.
-func NewSubjectUnixTransport(socketPath, sessionToken, controlGeneration string, target SubjectTarget, maxSnapshotBytes int) (*SubjectUnixTransport, error) {
+func NewSubjectUnixTransport(socketPath, sessionTicket, controlGeneration string, target SubjectTarget, maxSnapshotBytes int) (*SubjectUnixTransport, error) {
 	if !validSubjectString(controlGeneration, 128) || !validSubjectTarget(target) {
 		return nil, ErrInvalidTransport
 	}
@@ -145,7 +145,7 @@ func NewSubjectUnixTransport(socketPath, sessionToken, controlGeneration string,
 	if err != nil {
 		return nil, err
 	}
-	ipc, err := newSubjectIPCClient(socketPath, sessionToken)
+	ipc, err := newSubjectIPCClient(socketPath, sessionTicket)
 	if err != nil {
 		return nil, err
 	}

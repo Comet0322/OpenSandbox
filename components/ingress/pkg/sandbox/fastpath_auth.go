@@ -70,7 +70,7 @@ func resolveFastPathAuthNamespace(configured string) string {
 type fastPathTokenSource struct {
 	create                  func(context.Context) (*authenticationv1.TokenRequest, error)
 	mu                      sync.Mutex
-	token                   string
+	ticket                  string
 	expires, refresh, retry time.Time
 	backoff                 time.Duration
 	flight                  chan struct{}
@@ -105,15 +105,15 @@ func (s *fastPathTokenSource) GetRequestMetadata(ctx context.Context, _ ...strin
 	for {
 		s.mu.Lock()
 		now := s.now()
-		valid := s.token != "" && now.Before(s.expires.Add(-5*time.Second))
+		valid := s.ticket != "" && now.Before(s.expires.Add(-5*time.Second))
 		if valid {
-			token := s.token
+			ticket := s.ticket
 			if !now.Before(s.refresh) && !now.Before(s.retry) && s.flight == nil {
 				s.flight = make(chan struct{})
 				go s.mint(s.flight)
 			}
 			s.mu.Unlock()
-			return map[string]string{"authorization": "Bearer " + token}, nil
+			return map[string]string{"authorization": "Bearer " + ticket}, nil
 		}
 		if now.Before(s.retry) {
 			s.mu.Unlock()
@@ -141,7 +141,7 @@ func (s *fastPathTokenSource) mint(done chan struct{}) {
 	defer s.mu.Unlock()
 	now := s.now()
 	if err == nil && issued != nil && issued.Status.Token != "" && issued.Status.ExpirationTimestamp.Time.After(now.Add(5*time.Second)) {
-		s.token, s.expires = issued.Status.Token, issued.Status.ExpirationTimestamp.Time
+		s.ticket, s.expires = issued.Status.Token, issued.Status.ExpirationTimestamp.Time
 		margin := min(20*time.Minute, s.expires.Sub(now)/2)
 		s.refresh = s.expires.Add(-time.Duration(float64(margin) * (0.9 + rand.Float64()*0.1))) //nolint:gosec // G404: refresh jitter only, not security-sensitive
 		s.retry, s.backoff = time.Time{}, 0

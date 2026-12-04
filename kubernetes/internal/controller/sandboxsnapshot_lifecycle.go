@@ -316,10 +316,10 @@ func (r *SandboxSnapshotReconciler) containerdSocketPath() string {
 }
 
 func (r *SandboxSnapshotReconciler) imageCommitterPullSecrets() []corev1.LocalObjectReference {
-	if r.ImageCommitterPullSecret == "" {
+	if r.ImageCommitterPullSealed == "" {
 		return nil
 	}
-	return []corev1.LocalObjectReference{{Name: r.ImageCommitterPullSecret}}
+	return []corev1.LocalObjectReference{{Name: r.ImageCommitterPullSealed}}
 }
 
 func commitJobSecurityContext(requiresHostPID bool) *corev1.SecurityContext {
@@ -376,12 +376,12 @@ func (r *SandboxSnapshotReconciler) buildCommitJob(snapshot *sandboxv1alpha1.San
 		return nil, fmt.Errorf("qemu-v1 snapshot requires the resolved QEMU workload contract")
 	}
 
-	if r.SnapshotPushSecret != "" {
+	if r.SnapshotPushSealed != "" {
 		volumes = append(volumes, corev1.Volume{
 			Name: "registry-creds",
 			VolumeSource: corev1.VolumeSource{
 				Secret: &corev1.SecretVolumeSource{
-					SecretName: r.SnapshotPushSecret,
+					SecretName: r.SnapshotPushSealed,
 					Items: []corev1.KeyToPath{
 						{Key: ".dockerconfigjson", Path: "config.json"},
 					},

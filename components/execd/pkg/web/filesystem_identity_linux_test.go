@@ -202,10 +202,10 @@ func TestFilesystemIdentityPermissions(t *testing.T) {
 	private := filepath.Join(b, "private")
 	require.NoError(t, os.Mkdir(private, 0700))
 	require.NoError(t, os.Chown(private, 41002, 41000))
-	secret := filepath.Join(private, "secret")
-	require.NoError(t, os.WriteFile(secret, []byte("secret"), 0644))
+	sealed := filepath.Join(private, "secret")
+	require.NoError(t, os.WriteFile(sealed, []byte("secret"), 0644))
 	for _, route := range []string{"/files/info?path=", "/files/download?path="} {
-		response := identityRequest(router, 41001, http.MethodGet, route+url.QueryEscape(secret), nil, "")
+		response := identityRequest(router, 41001, http.MethodGet, route+url.QueryEscape(sealed), nil, "")
 		require.GreaterOrEqual(t, response.Code, 400, response.Body.String())
 	}
 	link := filepath.Join(a, "link")
@@ -233,7 +233,7 @@ func TestFilesystemIdentityPermissions(t *testing.T) {
 	}
 	// Existing callers continue to execute as the daemon.
 	response = httptest.NewRecorder()
-	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/files/download?path="+url.QueryEscape(secret), nil))
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/files/download?path="+url.QueryEscape(sealed), nil))
 	require.Equal(t, http.StatusOK, response.Code)
 	require.Equal(t, "secret", response.Body.String())
 }

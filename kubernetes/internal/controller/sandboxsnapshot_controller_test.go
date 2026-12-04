@@ -722,7 +722,7 @@ func TestBuildCommitJob_SetsBoundedBackoffLimit(t *testing.T) {
 	}
 
 	r := newTestSnapshotReconciler(snapshot)
-	r.SnapshotPushSecret = "registry-snapshot-push-secret"
+	r.SnapshotPushSealed = "registry-snapshot-push-secret"
 
 	job, err := r.buildCommitJob(snapshot, "", "")
 	require.NoError(t, err)

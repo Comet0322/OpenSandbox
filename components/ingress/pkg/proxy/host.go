@@ -112,9 +112,9 @@ func (p *Proxy) getSandboxHostDefinition(r *http.Request) (*sandboxHost, int, er
 	present, accessTok := signature.SecureAccessHeaderInfo(r)
 	if err := signature.CheckIngressSecureAccess(signature.IngressAccessInput{
 		Secure:                    need,
-		ExpectedAccessToken:       endpoint.SecureAccessToken,
+		ExpectedAccessTicket:      endpoint.SecureAccessTicket,
 		SecureAccessHeaderPresent: present,
-		RequestedAccessToken:      accessTok,
+		RequestedAccessTicket:     accessTok,
 		ExpiresB36:                pr.expiresB36,
 		Signature:                 pr.signature,
 		SandboxID:                 pr.sandboxID,
@@ -222,11 +222,11 @@ func escapedPathSuffix(path string, prefixSegments int) string {
 	return "/" + trimmed
 }
 
-func (p *Proxy) parseFastSandboxScope(token, requestURI string) (parsedRoute, error) {
+func (p *Proxy) parseFastSandboxScope(ticket, requestURI string) (parsedRoute, error) {
 	if p.scope == nil {
 		return parsedRoute{}, fmt.Errorf("%w: verifier is not configured", routescope.ErrUnauthorized)
 	}
-	scope, err := p.scope.Verify(token)
+	scope, err := p.scope.Verify(ticket)
 	if err != nil {
 		return parsedRoute{}, err
 	}

@@ -81,8 +81,8 @@ func TestDockerConfigCredentialProviderSupportsIdentityToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Credential failed: %v", err)
 	}
-	if credential.RefreshToken != "token" {
-		t.Fatalf("refresh token = %q", credential.RefreshToken)
+	if credential.RefreshTicket != "token" {
+		t.Fatalf("refresh token = %q", credential.RefreshTicket)
 	}
 }
 

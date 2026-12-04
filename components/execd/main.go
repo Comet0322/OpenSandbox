@@ -232,7 +232,7 @@ func run() int {
 	})
 	defer initManager.StopPeriodic()
 
-	engine := web.NewRouter(flag.ServerAccessToken)
+	engine := web.NewRouter(flag.ServerAccessTicket)
 	if err := runHTTPServer(
 		engine,
 		startInitEntrypoint,

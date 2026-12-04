@@ -245,7 +245,7 @@ func TestRevisionRecoveryIPCInstalledButStale(t *testing.T) {
 			freshConfig, err := f.sessions[1].MitmproxyConfig()
 			require.NoError(t, err)
 			require.NotEqual(t, config.ControlGeneration, freshConfig.ControlGeneration)
-			require.True(t, config.SessionToken != freshConfig.SessionToken)
+			require.True(t, config.SessionTicket != freshConfig.SessionTicket)
 			freshSnapshot, err := f.server.credentialVault.ActiveSnapshot()
 			require.NoError(t, err)
 			fresh := assertRevisionChildSnapshot(t, f.children[1], freshSnapshot)

@@ -102,9 +102,9 @@ func SanitizeCommand(cmd string) string {
 
 // MaskToken returns a partially masked token for logging.
 // Shows first 4 and last 4 characters; returns "****" for tokens 8 chars or shorter.
-func MaskToken(token string) string {
-	if len(token) <= 8 {
+func MaskToken(ticket string) string {
+	if len(ticket) <= 8 {
 		return "****"
 	}
-	return token[:4] + "****" + token[len(token)-4:]
+	return ticket[:4] + "****" + ticket[len(ticket)-4:]
 }

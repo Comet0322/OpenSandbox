@@ -78,7 +78,7 @@ func startPolicyServer(
 	nft nftApplier,
 	enforcementMode string,
 	addr string,
-	token string,
+	ticket string,
 	nameserverIPs []netip.Addr,
 	policyFile string,
 	alwaysDeny, alwaysAllow []policy.EgressRule,
@@ -108,7 +108,7 @@ func startPolicyServer(
 		staticPassthrough: staticPassthrough,
 		liveRevision:      liveRevision,
 		nft:               nft,
-		token:             token,
+		ticket:            ticket,
 		enforcementMode:   enforcementMode,
 		nameserverIPs:     nameserverIPs,
 		policyFile:        strings.TrimSpace(policyFile),
@@ -121,9 +121,9 @@ func startPolicyServer(
 		handler.quarantine = quarantineOwners[0]
 	}
 	if liveRevision {
-		handler.credentialVault = credentialvault.NewLiveStore(mitmGate, func() bool { return strings.TrimSpace(token) != "" }, staticPassthrough)
+		handler.credentialVault = credentialvault.NewLiveStore(mitmGate, func() bool { return strings.TrimSpace(ticket) != "" }, staticPassthrough)
 	} else {
-		handler.credentialVault = credentialvault.NewStore(mitmGate, func() bool { return strings.TrimSpace(token) != "" })
+		handler.credentialVault = credentialvault.NewStore(mitmGate, func() bool { return strings.TrimSpace(ticket) != "" })
 	}
 	// D13 capability gate from env; malformed config fails exchange admission.
 	resolverConfig, resolverConfigErr := credentialvault.ResolverConfigFromEnv()
@@ -156,7 +156,7 @@ func startPolicyServer(
 	var activeSrv *http.Server
 	var cleanupActiveSocket func(context.Context) error
 	if constants.IsTruthy(os.Getenv(constants.EnvMitmproxyTransparent)) {
-		socketPath := envOrDefault(constants.EnvGrantProxySocket, constants.DefaultCredentialProxySocket)
+		socketPath := envOrDefault(constants.EnvGrantProxySocket, constants.DefaultBadgeProxySocket)
 		_, mitmGID, _, err := mitmproxy.LookupUser(mitmproxy.RunAsUser)
 		if err != nil {
 			return nil, nil, fmt.Errorf("lookup credential proxy user %q: %w", mitmproxy.RunAsUser, err)
@@ -222,7 +222,7 @@ type policyServer struct {
 	proxy             policyUpdater
 	nft               nftApplier
 	server            *http.Server
-	token             string
+	ticket            string
 	enforcementMode   string
 	nameserverIPs     []netip.Addr
 	policyFile        string     // optional persistence; experimental owner uses atomicPolicyFile
@@ -1214,17 +1214,17 @@ func (s *policyServer) validateCredentialVaultPolicyUpdate(pol *policy.NetworkPo
 }
 
 func (s *policyServer) authorize(r *http.Request) bool {
-	if s.token == "" {
+	if s.ticket == "" {
 		return true
 	}
 	provided := r.Header.Get(constants.EgressAuthTicketHeader)
 	if provided == "" {
 		return false
 	}
-	if len(provided) != len(s.token) {
+	if len(provided) != len(s.ticket) {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(provided), []byte(s.token)) == 1
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(s.ticket)) == 1
 }
 
 func credentialVaultWriteTransportAllowed(r *http.Request) bool {

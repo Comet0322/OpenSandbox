@@ -937,7 +937,7 @@ func TestContinueResume_NormalFlow(t *testing.T) {
 		},
 	}
 	r := newTestReconciler(bs, snapshot)
-	r.ResumePullSecret = "my-pull-secret"
+	r.ResumePullSealed = "my-pull-secret"
 
 	result, err := r.continueResume(context.Background(), bs)
 	require.NoError(t, err)

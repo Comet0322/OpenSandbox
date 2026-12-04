@@ -42,7 +42,7 @@ type MutationCandidate struct {
 	exists          bool
 	created         bool
 	revision        int64
-	credentials     map[string]record
+	badges          map[string]record
 	bindings        map[string]Binding
 	snapshot        *ActiveSnapshot
 	closed          bool
@@ -59,11 +59,11 @@ func (v *Store) PrepareCreate(req CreateRequest, pol *policy.NetworkPolicy) (*Mu
 	if v.exists {
 		return nil, ErrExists
 	}
-	credentials, bindings, err := v.buildCreate(req, pol, 1)
+	badges, bindings, err := v.buildCreate(req, pol, 1)
 	if err != nil {
 		return nil, err
 	}
-	return v.newCandidate(true, 1, credentials, bindings), nil
+	return v.newCandidate(true, 1, badges, bindings), nil
 }
 
 // PreparePatch validates a replacement Vault revision without publishing it.
@@ -76,11 +76,11 @@ func (v *Store) PreparePatch(req MutationRequest, pol *policy.NetworkPolicy) (*M
 	if req.ExpectedRevision != nil && *req.ExpectedRevision != v.revision {
 		return nil, fmt.Errorf("%w: expectedRevision %d does not match current revision %d", ErrRevisionConflict, *req.ExpectedRevision, v.revision)
 	}
-	credentials, bindings, err := v.buildPatch(req, pol, v.revision+1)
+	badges, bindings, err := v.buildPatch(req, pol, v.revision+1)
 	if err != nil {
 		return nil, err
 	}
-	return v.newCandidate(true, v.revision+1, credentials, bindings), nil
+	return v.newCandidate(true, v.revision+1, badges, bindings), nil
 }
 
 // PrepareReplace validates a full-revision replace without publishing it —
@@ -102,11 +102,11 @@ func (v *Store) PrepareReplace(req ReplaceRequest, pol *policy.NetworkPolicy) (*
 	if !created {
 		next = v.revision + 1
 	}
-	credentials, bindings, err := v.buildCreate(req.CreateRequest, pol, next)
+	badges, bindings, err := v.buildCreate(req.CreateRequest, pol, next)
 	if err != nil {
 		return nil, err
 	}
-	candidate := v.newCandidate(true, next, credentials, bindings)
+	candidate := v.newCandidate(true, next, badges, bindings)
 	candidate.created = created
 	return candidate, nil
 }
@@ -126,7 +126,7 @@ func (v *Store) PrepareDelete() (*MutationCandidate, error) {
 func (v *Store) newCandidate(
 	exists bool,
 	revision int64,
-	credentials map[string]record,
+	badges map[string]record,
 	bindings map[string]Binding,
 ) *MutationCandidate {
 	return &MutationCandidate{
@@ -134,7 +134,7 @@ func (v *Store) newCandidate(
 		baseMutationTag: v.mutationTag,
 		exists:          exists,
 		revision:        revision,
-		credentials:     credentials,
+		badges:          badges,
 		bindings:        bindings,
 	}
 }
@@ -152,7 +152,7 @@ func (c *MutationCandidate) Sanitized() (State, error) {
 	if !c.exists {
 		return State{}, ErrNotFound
 	}
-	return sanitizedState(c.revision, c.credentials, c.bindings), nil
+	return sanitizedState(c.revision, c.badges, c.bindings), nil
 }
 
 // Created reports whether committing this candidate would create the vault
@@ -183,10 +183,10 @@ func (c *MutationCandidate) Full() (FullRevision, error) {
 	}
 	full := FullRevision{
 		Revision:    c.revision,
-		Credentials: make([]Credential, 0, len(c.credentials)),
+		Credentials: make([]Credential, 0, len(c.badges)),
 		Bindings:    make([]Binding, 0, len(c.bindings)),
 	}
-	for _, r := range c.credentials {
+	for _, r := range c.badges {
 		full.Credentials = append(full.Credentials, Credential{
 			Name:   r.Name,
 			Source: append(json.RawMessage(nil), r.raw...),
@@ -216,7 +216,7 @@ func (c *MutationCandidate) ActiveSnapshot(ctx context.Context) (ActiveSnapshot,
 	if c.snapshot != nil {
 		return cloneActiveSnapshot(*c.snapshot), nil
 	}
-	snapshot, err := renderActiveSnapshot(ctx, c.revision, c.credentials, c.bindings)
+	snapshot, err := renderActiveSnapshot(ctx, c.revision, c.badges, c.bindings)
 	if err != nil {
 		return ActiveSnapshot{}, err
 	}
@@ -250,7 +250,7 @@ func (v *Store) CommitCandidate(candidate *MutationCandidate) (State, error) {
 		candidate.closeLocked()
 		return State{}, ErrStaleCandidate
 	}
-	v.publishLocked(candidate.exists, candidate.revision, candidate.credentials, candidate.bindings)
+	v.publishLocked(candidate.exists, candidate.revision, candidate.badges, candidate.bindings)
 	state := State{}
 	if candidate.exists {
 		snapshot := cloneActiveSnapshot(*candidate.snapshot)
@@ -274,7 +274,7 @@ func (c *MutationCandidate) Discard() {
 func (c *MutationCandidate) closeLocked() {
 	c.closed = true
 	c.owner = nil
-	c.credentials = nil
+	c.badges = nil
 	c.bindings = nil
 	c.snapshot = nil
 }
@@ -284,17 +284,17 @@ func (v *Store) buildCreate(
 	pol *policy.NetworkPolicy,
 	revision int64,
 ) (map[string]record, map[string]Binding, error) {
-	credentials := make(map[string]record, len(req.Credentials))
+	badges := make(map[string]record, len(req.Credentials))
 	bindings := make(map[string]Binding, len(req.Bindings))
 	for _, credential := range req.Credentials {
 		record, err := v.normalizeCredential(credential, revision)
 		if err != nil {
 			return nil, nil, err
 		}
-		if _, duplicate := credentials[record.Name]; duplicate {
+		if _, duplicate := badges[record.Name]; duplicate {
 			return nil, nil, fmt.Errorf("duplicate credential name %q", record.Name)
 		}
-		credentials[record.Name] = record
+		badges[record.Name] = record
 	}
 	for _, binding := range req.Bindings {
 		normalized, err := v.normalizeBinding(binding)
@@ -306,10 +306,10 @@ func (v *Store) buildCreate(
 		}
 		bindings[normalized.Name] = normalized
 	}
-	if err := v.validateCandidate(credentials, bindings, pol); err != nil {
+	if err := v.validateCandidate(badges, bindings, pol); err != nil {
 		return nil, nil, err
 	}
-	return credentials, bindings, nil
+	return badges, bindings, nil
 }
 
 func (v *Store) buildPatch(
@@ -317,30 +317,30 @@ func (v *Store) buildPatch(
 	pol *policy.NetworkPolicy,
 	nextRevision int64,
 ) (map[string]record, map[string]Binding, error) {
-	credentials := cloneCredentialRecords(v.credentials)
+	badges := cloneCredentialRecords(v.badges)
 	bindings := cloneCredentialBindings(v.bindings)
-	if err := v.applyCredentialMutations(credentials, req.Credentials, nextRevision); err != nil {
+	if err := v.applyCredentialMutations(badges, req.Credentials, nextRevision); err != nil {
 		return nil, nil, err
 	}
 	if err := v.applyBindingMutations(bindings, req.Bindings); err != nil {
 		return nil, nil, err
 	}
-	if err := v.validateCandidate(credentials, bindings, pol); err != nil {
+	if err := v.validateCandidate(badges, bindings, pol); err != nil {
 		return nil, nil, err
 	}
-	return credentials, bindings, nil
+	return badges, bindings, nil
 }
 
 func (v *Store) publishLocked(
 	exists bool,
 	revision int64,
-	credentials map[string]record,
+	badges map[string]record,
 	bindings map[string]Binding,
 ) {
 	mutationTag := newActiveSnapshotTag()
 	v.exists = exists
 	v.revision = revision
-	v.credentials = credentials
+	v.badges = badges
 	v.bindings = bindings
 	v.mutationTag = mutationTag
 	v.activeSnapshot = nil
@@ -351,13 +351,13 @@ func (v *Store) publishLocked(
 	}
 }
 
-func sanitizedState(revision int64, credentials map[string]record, bindings map[string]Binding) State {
+func sanitizedState(revision int64, badges map[string]record, bindings map[string]Binding) State {
 	state := State{
 		Revision:    revision,
-		Credentials: make([]Metadata, 0, len(credentials)),
+		Credentials: make([]Metadata, 0, len(badges)),
 		Bindings:    make([]BindingMetadata, 0, len(bindings)),
 	}
-	for _, credential := range credentials {
+	for _, credential := range badges {
 		state.Credentials = append(state.Credentials, Metadata{
 			Name:       credential.Name,
 			SourceType: credential.SourceType,
@@ -380,7 +380,7 @@ func sanitizedState(revision int64, credentials map[string]record, bindings map[
 func renderActiveSnapshot(
 	ctx context.Context,
 	revision int64,
-	credentials map[string]record,
+	badges map[string]record,
 	bindings map[string]Binding,
 ) (ActiveSnapshot, error) {
 	snapshot := ActiveSnapshot{
@@ -402,15 +402,15 @@ func renderActiveSnapshot(
 				Match:         binding.Match,
 				Headers:       []InjectionHeader{},
 				Substitutions: &[]InjectionSubstitution{},
-				Exchange:      &ExchangeRef{Credential: binding.Auth.Credential, BodyDigest: binding.Auth.BodyDigest},
+				Exchange:      &ExchangeRef{Badge: binding.Auth.Badge, BodyDigest: binding.Auth.BodyDigest},
 			})
 			continue
 		}
-		headers, values, err := renderInjectionHeaders(ctx, binding.Auth, credentials)
+		headers, values, err := renderInjectionHeaders(ctx, binding.Auth, badges)
 		if err != nil {
 			return ActiveSnapshot{}, err
 		}
-		substitutions, substitutionValues, err := renderSubstitutions(ctx, binding.Auth, credentials)
+		substitutions, substitutionValues, err := renderSubstitutions(ctx, binding.Auth, badges)
 		if err != nil {
 			return ActiveSnapshot{}, err
 		}
@@ -505,7 +505,7 @@ func cloneBinding(binding Binding) Binding {
 func cloneAuth(auth Auth) Auth {
 	clone := Auth{
 		Type:          auth.Type,
-		Credential:    auth.Credential,
+		Badge:         auth.Badge,
 		BodyDigest:    auth.BodyDigest,
 		Name:          auth.Name,
 		Headers:       append([]CustomHeaderEntry(nil), auth.Headers...),
@@ -513,7 +513,7 @@ func cloneAuth(auth Auth) Auth {
 	}
 	for i, substitution := range auth.Substitutions {
 		clone.Substitutions[i] = Substitution{
-			Credential:  substitution.Credential,
+			Badge:       substitution.Badge,
 			Placeholder: substitution.Placeholder,
 			In:          append([]string(nil), substitution.In...),
 		}

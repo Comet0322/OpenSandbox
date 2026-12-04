@@ -31,7 +31,7 @@ import (
 
 func subjectTestLifecycleClient(t *testing.T, responder subjectRoundTrip) *SubjectLifecycleClient {
 	t.Helper()
-	client, err := NewSubjectLifecycleClient("/tmp/not-dialed.sock", testSessionToken, "control-a")
+	client, err := NewSubjectLifecycleClient("/tmp/not-dialed.sock", testSessionTicket, "control-a")
 	require.NoError(t, err)
 	client.ipc.client.Transport = responder
 	return client
@@ -72,7 +72,7 @@ func TestSubjectLifecycleConfirmedSequenceAndNoHistory(t *testing.T) {
 	client := subjectTestLifecycleClient(t, func(r *http.Request) (*http.Response, error) {
 		require.Equal(t, http.MethodPost, r.Method)
 		require.True(t, r.Close)
-		require.Equal(t, []string{"Bearer " + testSessionToken}, r.Header.Values("Authorization"))
+		require.Equal(t, []string{"Bearer " + testSessionTicket}, r.Header.Values("Authorization"))
 		require.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		result := lifecycleRegistered()
 		if r.URL.Path == "/v2/subjects/unload" {
@@ -362,7 +362,7 @@ func TestSubjectLifecycleFailedCloseConsumesThenNewSequenceRetries(t *testing.T)
 
 func TestSubjectLifecyclePreflightExhaustionAndRedaction(t *testing.T) {
 	for _, control := range []string{"", "\xff", strings.Repeat("x", 129)} {
-		_, err := NewSubjectLifecycleClient("/tmp/socket", testSessionToken, control)
+		_, err := NewSubjectLifecycleClient("/tmp/socket", testSessionTicket, control)
 		require.ErrorIs(t, err, ErrInvalidTransport)
 	}
 	client := subjectTestLifecycleClient(t, func(r *http.Request) (*http.Response, error) {
@@ -389,7 +389,7 @@ func TestSubjectLifecyclePreflightExhaustionAndRedaction(t *testing.T) {
 	client.pending = &pendingSubjectLifecycle{raw: []byte("private raw command")}
 	for _, format := range []string{"%v", "%+v", "%#v"} {
 		printed := fmt.Sprintf(format, client)
-		require.NotContains(t, printed, testSessionToken)
+		require.NotContains(t, printed, testSessionTicket)
 		require.NotContains(t, printed, "private raw command")
 		require.NotContains(t, printed, "control-a")
 	}

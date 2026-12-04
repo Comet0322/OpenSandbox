@@ -104,11 +104,11 @@ func (*SubjectLifecycleClient) String() string   { return "revision.SubjectLifec
 func (*SubjectLifecycleClient) GoString() string { return "revision.SubjectLifecycleClient{}" }
 
 // NewSubjectLifecycleClient constructs a fresh sequence owner without dialing.
-func NewSubjectLifecycleClient(socketPath, sessionToken, controlGeneration string) (*SubjectLifecycleClient, error) {
+func NewSubjectLifecycleClient(socketPath, sessionTicket, controlGeneration string) (*SubjectLifecycleClient, error) {
 	if !validSubjectString(controlGeneration, 128) {
 		return nil, ErrInvalidTransport
 	}
-	ipc, err := newSubjectIPCClient(socketPath, sessionToken)
+	ipc, err := newSubjectIPCClient(socketPath, sessionTicket)
 	if err != nil {
 		return nil, err
 	}

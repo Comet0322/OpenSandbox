@@ -174,7 +174,7 @@ func (s *Sandbox) newIsolationSession(info *IsolatedSessionInfo) *IsolationSessi
 		if len(s.execd.client.headers) > 0 {
 			filesOpts = append(filesOpts, WithHeaders(s.execd.client.headers))
 		}
-		filesClient = NewExecdClient(sessionBaseURL, s.execd.client.apiKey, filesOpts...)
+		filesClient = NewExecdClient(sessionBaseURL, s.execd.client.apilock, filesOpts...)
 	}
 	return &IsolationSession{info: info, sandbox: s, files: filesClient}
 }

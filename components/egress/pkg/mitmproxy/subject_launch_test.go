@@ -46,13 +46,13 @@ func TestSubjectLaunchDisabledGolden(t *testing.T) {
 		require.Equal(t, []string{"PATH=/bin", subjectRevisionEnvPrefix + "MODE=inherited", "HOME=/home/mitmproxy"}, buildMitmdumpChildEnv(base, "/home/mitmproxy", cfg))
 	}
 	// A sidecar v1/live config still delegates to its unchanged environment builder.
-	cfg := Config{RevisionIPC: &RevisionIPCConfig{SocketPath: "/p/s", SessionToken: strings.Repeat("a", 32), ControlGeneration: "c", SubjectGeneration: "s", MaxSnapshotBytes: 42}}
+	cfg := Config{RevisionIPC: &RevisionIPCConfig{SocketPath: "/p/s", SessionTicket: strings.Repeat("a", 32), ControlGeneration: "c", SubjectGeneration: "s", MaxSnapshotBytes: 42}}
 	base := []string{"PATH=/bin", revisionIPCTicketEnv + "=stale"}
 	require.Equal(t, buildMitmdumpEnv(base, "/home", cfg.RevisionIPC), buildMitmdumpChildEnv(base, "/home", cfg))
 }
 
 func subjectLaunchHandoff() SubjectRevisionIPCConfig {
-	return SubjectRevisionIPCConfig{SocketPath: "/private/receiver.sock", SessionToken: strings.Repeat("a", 32), ControlGeneration: "control", MaxSubjects: 4096, MaxSnapshotBytes: 8 << 20, RetainedPayloadBudget: 2 * 4096 * int64(8<<20)}
+	return SubjectRevisionIPCConfig{SocketPath: "/private/receiver.sock", SessionTicket: strings.Repeat("a", 32), ControlGeneration: "control", MaxSubjects: 4096, MaxSnapshotBytes: 8 << 20, RetainedPayloadBudget: 2 * 4096 * int64(8<<20)}
 }
 
 func TestSubjectLaunchHandoff(t *testing.T) {
@@ -75,7 +75,7 @@ func TestSubjectLaunchInvalidHandoff(t *testing.T) {
 		func(c *SubjectRevisionIPCConfig) { c.SocketPath = "relative" },
 		func(c *SubjectRevisionIPCConfig) { c.SocketPath = "/" + strings.Repeat("x", 103) },
 		func(c *SubjectRevisionIPCConfig) { c.SocketPath = "/x\x00y" },
-		func(c *SubjectRevisionIPCConfig) { c.SessionToken = "short" },
+		func(c *SubjectRevisionIPCConfig) { c.SessionTicket = "short" },
 		func(c *SubjectRevisionIPCConfig) { c.ControlGeneration = "" },
 		func(c *SubjectRevisionIPCConfig) { c.ControlGeneration = strings.Repeat("x", 129) },
 		func(c *SubjectRevisionIPCConfig) { c.MaxSubjects = 0 },

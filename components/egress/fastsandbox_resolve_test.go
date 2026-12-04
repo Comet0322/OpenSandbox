@@ -74,11 +74,11 @@ type fakeResolverServer struct {
 }
 
 type resolveServerRequest struct {
-	Subject    string
-	Credential string
-	Binding    string
-	Authority  string
-	Path       string
+	Subject   string
+	Badge     string
+	Binding   string
+	Authority string
+	Path      string
 }
 
 func startFakeResolverServer(t *testing.T, delay time.Duration) *fakeResolverServer {
@@ -100,7 +100,7 @@ func startFakeResolverServerWithWait(t *testing.T, wait func(context.Context, st
 	mux.HandleFunc("/resolve", func(w http.ResponseWriter, r *http.Request) {
 		var document struct {
 			Subject     string `json:"subject"`
-			Credential  string `json:"credential"`
+			Badge       string `json:"credential"`
 			Binding     string `json:"binding"`
 			Destination struct {
 				Scheme    string `json:"scheme"`
@@ -115,11 +115,11 @@ func startFakeResolverServerWithWait(t *testing.T, wait func(context.Context, st
 		}
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&document))
 		fake.requests <- resolveServerRequest{
-			Subject:    document.Subject,
-			Credential: document.Credential,
-			Binding:    document.Binding,
-			Authority:  document.Destination.Authority,
-			Path:       document.Request.Path,
+			Subject:   document.Subject,
+			Badge:     document.Badge,
+			Binding:   document.Binding,
+			Authority: document.Destination.Authority,
+			Path:      document.Request.Path,
 		}
 		if fake.release != nil {
 			<-fake.release
@@ -129,7 +129,7 @@ func startFakeResolverServerWithWait(t *testing.T, wait func(context.Context, st
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(fmt.Sprintf(
 			`{"headers":{"x-test-subject":%q,"authorization":"Bearer test-%s"},"redactions":{"authorization":["Bearer test-%s"]}}`,
-			document.Subject, document.Credential, document.Credential)))
+			document.Subject, document.Badge, document.Badge)))
 	})
 	server := &httptest.Server{Listener: listener, Config: &http.Server{Handler: mux}}
 	server.Start()
@@ -155,7 +155,7 @@ func seedExchangeVault(t *testing.T, srv *fastSandboxPolicyServer, s subject.Sub
 		Bindings: []credentialvault.Binding{{
 			Name:  "internal-api",
 			Match: credentialvault.Match{Hosts: []string{"api.internal.example.com"}, Methods: []string{"GET"}, Paths: []string{"/*"}},
-			Auth:  credentialvault.Auth{Credential: "spi-signer"},
+			Auth:  credentialvault.Auth{Badge: "spi-signer"},
 		}},
 	}, reg.EffectivePolicy(s))
 	require.NoError(t, err)
@@ -191,7 +191,7 @@ func TestFastSandboxResolveSubjectDerivation(t *testing.T) {
 
 	served := <-fake.requests
 	require.Equal(t, sandboxName, served.Subject, "wire subject must be the sandboxId, never the internal UID")
-	require.Equal(t, "spi-signer", served.Credential)
+	require.Equal(t, "spi-signer", served.Badge)
 	require.Equal(t, "internal-api", served.Binding)
 	require.Equal(t, "api.internal.example.com:443", served.Authority)
 	require.Equal(t, "/v1/foo", served.Path)
@@ -480,9 +480,9 @@ func TestFastSandboxResolveCredentialBoundFailsClosedAcrossLifecycle(t *testing.
 
 	assertAdmissionRequired("before initial child publication")
 
-	token, err := revision.NewSessionToken()
+	ticket, err := revision.NewSessionToken()
 	require.NoError(t, err)
-	firstClient, err := revision.NewSubjectLifecycleClient("/nonexistent/first.sock", token, "ctrl-1")
+	firstClient, err := revision.NewSubjectLifecycleClient("/nonexistent/first.sock", ticket, "ctrl-1")
 	require.NoError(t, err)
 	srv.publishSubjectClient(firstClient, mitmproxy.SubjectRevisionIPCConfig{TLSAdmission: true, ControlGeneration: "ctrl-1"})
 	assertAdmissionRequired("while first child is live")
@@ -491,7 +491,7 @@ func TestFastSandboxResolveCredentialBoundFailsClosedAcrossLifecycle(t *testing.
 	srv.detachSubjectClient(firstClient)
 	assertAdmissionRequired("after child detach during restart")
 
-	secondClient, err := revision.NewSubjectLifecycleClient("/nonexistent/second.sock", token, "ctrl-2")
+	secondClient, err := revision.NewSubjectLifecycleClient("/nonexistent/second.sock", ticket, "ctrl-2")
 	require.NoError(t, err)
 	srv.publishSubjectClient(secondClient, mitmproxy.SubjectRevisionIPCConfig{TLSAdmission: true, ControlGeneration: "ctrl-2"})
 	assertAdmissionRequired("after replacement child publication")
@@ -522,9 +522,9 @@ func TestFastSandboxResolveDefaultModeAllowsClientIPAcrossDrainLifecycle(t *test
 
 	assertClientIPAllowed("before child publication in default mode")
 
-	token, err := revision.NewSessionToken()
+	ticket, err := revision.NewSessionToken()
 	require.NoError(t, err)
-	client, err := revision.NewSubjectLifecycleClient("/nonexistent/default.sock", token, "ctrl-default")
+	client, err := revision.NewSubjectLifecycleClient("/nonexistent/default.sock", ticket, "ctrl-default")
 	require.NoError(t, err)
 	srv.publishSubjectClient(client, mitmproxy.SubjectRevisionIPCConfig{TLSAdmission: false, ControlGeneration: "ctrl-default"})
 	assertClientIPAllowed("with non-admission child published")

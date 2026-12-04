@@ -964,15 +964,15 @@ func TestSeekIsolatedBackgroundOutput_RefusesSymlinkedLog(t *testing.T) {
 	waitForBackgroundRun(t, runner, id, runID)
 
 	// Replace the run's log with a symlink to a host file that is NOT the log.
-	secretPath := filepath.Join(t.TempDir(), "host-secret.txt")
-	if err := os.WriteFile(secretPath, []byte("HOST-SECRET"), 0o644); err != nil {
+	sealedPath := filepath.Join(t.TempDir(), "host-secret.txt")
+	if err := os.WriteFile(sealedPath, []byte("HOST-SECRET"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	logPath := filepath.Join(ws, isolatedBackgroundRunDir, runID+".log")
 	if err := os.Remove(logPath); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(secretPath, logPath); err != nil {
+	if err := os.Symlink(sealedPath, logPath); err != nil {
 		t.Fatal(err)
 	}
 

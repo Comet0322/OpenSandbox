@@ -41,9 +41,9 @@ func getConnectionConfig(t *testing.T) opensandbox.ConnectionConfig {
 		protocol = "http"
 	}
 
-	apiKey := os.Getenv("OPENSANDBOX_TEST_API_KEY")
-	if apiKey == "" {
-		apiKey = "e2e-test"
+	apilock := os.Getenv("OPENSANDBOX_TEST_API_KEY")
+	if apilock == "" {
+		apilock = "e2e-test"
 	}
 
 	useProxy := os.Getenv("OPENSANDBOX_TEST_USE_SERVER_PROXY") == "true"
@@ -51,7 +51,7 @@ func getConnectionConfig(t *testing.T) opensandbox.ConnectionConfig {
 	config := opensandbox.ConnectionConfig{
 		Domain:         domain,
 		Protocol:       protocol,
-		APIKey:         apiKey,
+		APIKey:         apilock,
 		UseServerProxy: useProxy,
 	}
 
@@ -104,11 +104,11 @@ func newExecdClientForSandbox(t *testing.T, ctx context.Context, sb *opensandbox
 	}
 	execdURL = strings.Replace(execdURL, "host.docker.internal", "localhost", 1)
 
-	token := ""
+	ticket := ""
 	if endpoint.Headers != nil {
-		token = endpoint.Headers["X-EXECD-ACCESS-TOKEN"]
+		ticket = endpoint.Headers["X-EXECD-ACCESS-TOKEN"]
 	}
-	return opensandbox.NewExecdClient(execdURL, token)
+	return opensandbox.NewExecdClient(execdURL, ticket)
 }
 
 // Pool test constants aligned with Python E2E tests.

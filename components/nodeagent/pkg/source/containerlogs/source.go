@@ -187,7 +187,7 @@ type tokenValue struct {
 type pendingSpan struct {
 	span        sourceSpan
 	file        *fileRuntime
-	tokenID     string
+	ticketID    string
 	complete    bool
 	dropReasons []string
 }
@@ -424,10 +424,10 @@ func (s *containerLogSource) acknowledgedEndState(current state.SourceStream, re
 	return next, true, nil
 }
 
-func (r *streamRuntime) pendingForToken(tokenID string, spans []sourceSpan) ([]int, error) {
+func (r *streamRuntime) pendingForToken(ticketID string, spans []sourceSpan) ([]int, error) {
 	var indices []int
 	for index, pending := range r.pending {
-		if pending.tokenID == tokenID {
+		if pending.ticketID == ticketID {
 			indices = append(indices, index)
 		}
 	}
@@ -1523,7 +1523,7 @@ func (s *containerLogSource) scanFile(ctx context.Context, streamRef api.StreamR
 func appendCompletedDrop(runtime *streamRuntime, file *fileRuntime, span sourceSpan, reason string) {
 	if len(runtime.pending) > 0 {
 		last := runtime.pending[len(runtime.pending)-1]
-		if last.file == file && last.tokenID == "" && last.complete && last.span.EndOffset == span.StartOffset &&
+		if last.file == file && last.ticketID == "" && last.complete && last.span.EndOffset == span.StartOffset &&
 			last.span.Path == span.Path && sameFingerprint(last.span.fingerprint, span) &&
 			len(last.dropReasons) == 1 && last.dropReasons[0] == reason {
 			last.span.EndOffset = span.EndOffset
@@ -1605,12 +1605,12 @@ func (s *containerLogSource) emit(ctx context.Context, streamRef api.StreamRef, 
 	recordID := stableRecordID(streamRef.ID, record.spans)
 	assigned := 0
 	for _, pending := range runtime.pending {
-		if pending.tokenID != "" {
+		if pending.ticketID != "" {
 			continue
 		}
 		for _, span := range record.spans {
 			if pending.span.FileID == span.FileID && pending.span.Path == span.Path && pending.span.StartOffset >= span.StartOffset && pending.span.EndOffset <= span.EndOffset {
-				pending.tokenID = recordID
+				pending.ticketID = recordID
 				assigned++
 				break
 			}

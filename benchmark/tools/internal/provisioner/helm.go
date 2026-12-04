@@ -75,15 +75,15 @@ func BuildHelmValues(prof *profile.BenchmarkProfile) map[string]any {
 	}
 	egressImage = applyImageMirror(prof, egressImage)
 
-	publishSecret := strings.TrimSpace(prof.Stack.Template.PublishSecretRef)
-	if publishSecret == "" {
-		publishSecret = ociPublishAuthName
+	publishSealed := strings.TrimSpace(prof.Stack.Template.PublishSealedRef)
+	if publishSealed == "" {
+		publishSealed = ociPublishAuthName
 	}
 
 	otelEnabled := tracingEnabled(prof)
 	otelHTTPEndpoint := otelEffectiveHTTPEndpoint(prof)
 	serverOTelEnabled := otelEnabled && otelHTTPEndpoint != ""
-	configToml := buildServerConfigToml(resourceNS, fastpathEndpoint, defaultPoolName, execdImage, egressImage, publishSecret, prof.Environment.Redis.Enabled, redisDSN, serverOTelEnabled, otelHTTPEndpoint)
+	configToml := buildServerConfigToml(resourceNS, fastpathEndpoint, defaultPoolName, execdImage, egressImage, publishSealed, prof.Environment.Redis.Enabled, redisDSN, serverOTelEnabled, otelHTTPEndpoint)
 
 	gatewayValues := map[string]any{
 		"image": map[string]any{
@@ -103,7 +103,7 @@ func BuildHelmValues(prof *profile.BenchmarkProfile) map[string]any {
 			"enabled": prof.Environment.Redis.Enabled,
 		},
 		"secureAccess": map[string]any{
-			"existingSecret": secureAccessSecretName,
+			"existingSecret": secureAccessSealedName,
 		},
 		"resources": map[string]any{
 			"requests": map[string]any{
@@ -143,7 +143,7 @@ func BuildHelmValues(prof *profile.BenchmarkProfile) map[string]any {
 			"repository": applyImageMirror(prof, defaultFSBFirecrackerRuntimeImageRepo),
 			"tag":        FastSandboxBaselineTag,
 		},
-		"registrySecret": agentRegistrySecretName,
+		"registrySecret": agentRegistrySealedName,
 		"stateRoot":      defaultStateRoot,
 		"oci":            ociValues,
 		"resources": map[string]any{
@@ -262,7 +262,7 @@ func BuildHelmValues(prof *profile.BenchmarkProfile) map[string]any {
 					"host":             gatewayHost,
 					"gatewayRouteMode": "header",
 					"secureAccess": map[string]any{
-						"existingSecret": secureAccessSecretName,
+						"existingSecret": secureAccessSealedName,
 					},
 				},
 			},
@@ -313,7 +313,7 @@ environments:
 `
 }
 
-func buildServerConfigToml(resourceNS, fastpathEndpoint, poolName, execdImage, egressImage, publishSecret string, redisEnabled bool, redisDSN string, otelEnabled bool, otelHTTPEndpoint string) string {
+func buildServerConfigToml(resourceNS, fastpathEndpoint, poolName, execdImage, egressImage, publishSealed string, redisEnabled bool, redisDSN string, otelEnabled bool, otelHTTPEndpoint string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `[server]
 host = "0.0.0.0"
@@ -338,7 +338,7 @@ template_oci_publish_secret = %q
 [egress]
 image = %q
 mode = "dns+nft"
-`, execdImage, resourceNS, fastpathEndpoint, poolName, publishSecret, egressImage)
+`, execdImage, resourceNS, fastpathEndpoint, poolName, publishSealed, egressImage)
 
 	if redisEnabled {
 		fmt.Fprintf(&b, `

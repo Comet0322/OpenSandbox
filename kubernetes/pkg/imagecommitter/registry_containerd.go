@@ -47,11 +47,11 @@ type dockerConfig struct {
 }
 
 type dockerAuthEntry struct {
-	Auth          string `json:"auth"`
-	Username      string `json:"username"`
-	Phrase        string `json:"password"`
-	IdentityToken string `json:"identitytoken"`
-	RegistryToken string `json:"registrytoken"`
+	Auth           string `json:"auth"`
+	Username       string `json:"username"`
+	Phrase         string `json:"password"`
+	IdentityTicket string `json:"identitytoken"`
+	RegistryTicket string `json:"registrytoken"`
 }
 
 func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHost string) (RegistryCredential, error) {
@@ -75,10 +75,10 @@ func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHo
 			continue
 		}
 		credential := RegistryCredential{
-			Username:     entry.Username,
-			Phrase:       entry.Phrase,
-			AccessToken:  entry.RegistryToken,
-			RefreshToken: entry.IdentityToken,
+			Username:      entry.Username,
+			Phrase:        entry.Phrase,
+			AccessTicket:  entry.RegistryTicket,
+			RefreshTicket: entry.IdentityTicket,
 		}
 		if entry.Auth != "" && credential.Username == "" && credential.Phrase == "" {
 			decoded, err := base64.StdEncoding.DecodeString(entry.Auth)
@@ -182,18 +182,18 @@ func newDockerResolver(host string, credential RegistryCredential, scheme string
 		return nil
 	}
 	headers := http.Header{}
-	if credential.AccessToken != "" {
-		headers.Set("Authorization", "Bearer "+credential.AccessToken)
+	if credential.AccessTicket != "" {
+		headers.Set("Authorization", "Bearer "+credential.AccessTicket)
 	}
 	credentials := func(requestedHost string) (string, string, error) {
 		if normalizeRegistryHost(requestedHost) != normalizeRegistryHost(host) {
 			return "", "", nil
 		}
-		if credential.AccessToken != "" {
+		if credential.AccessTicket != "" {
 			return "", "", nil
 		}
-		if credential.RefreshToken != "" {
-			return "", credential.RefreshToken, nil
+		if credential.RefreshTicket != "" {
+			return "", credential.RefreshTicket, nil
 		}
 		return credential.Username, credential.Phrase, nil
 	}

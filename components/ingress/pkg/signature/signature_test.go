@@ -70,14 +70,14 @@ func TestInnerAndExpectedHex8(t *testing.T) {
 }
 
 func TestVerifySignature_OKAnd401(t *testing.T) {
-	secret := []byte("test-secret-bytes")
+	sealed := []byte("test-secret-bytes")
 	sb := "my-sandbox"
 	port := 9000
 	exp := testExpiresB36(t)
-	hex8 := ExpectedHex8(Inner(secret, CanonicalBytes(sb, port, exp)))
+	hex8 := ExpectedHex8(Inner(sealed, CanonicalBytes(sb, port, exp)))
 	sig := hex8 + "z"
 
-	v := &Verifier{Keys: map[string][]byte{"z": secret}}
+	v := &Verifier{Keys: map[string][]byte{"z": sealed}}
 	assert.NoError(t, v.VerifySignature(sig, sb, port, exp))
 
 	badSig := "00000000" + "z"
@@ -97,12 +97,12 @@ func TestVerifySignature_OKAnd401(t *testing.T) {
 // and catches a regression where an equal-length forgery could slip
 // through a misused crypto/subtle call.
 func TestVerifySignature_SingleByteDiffRejected(t *testing.T) {
-	secret := []byte("test-secret-bytes")
+	sealed := []byte("test-secret-bytes")
 	sb := "my-sandbox"
 	port := 9000
 	exp := testExpiresB36(t)
-	hex8 := ExpectedHex8(Inner(secret, CanonicalBytes(sb, port, exp)))
-	v := &Verifier{Keys: map[string][]byte{"z": secret}}
+	hex8 := ExpectedHex8(Inner(sealed, CanonicalBytes(sb, port, exp)))
+	v := &Verifier{Keys: map[string][]byte{"z": sealed}}
 
 	// Replace the last hex char of the expected signature with a
 	// deterministically different lowercase hex digit. Same length,
@@ -118,14 +118,14 @@ func TestVerifySignature_SingleByteDiffRejected(t *testing.T) {
 }
 
 func TestVerifySignature_ExpiryComparisonAvoidsUint64Overflow(t *testing.T) {
-	secret := []byte("test-secret-bytes")
+	sealed := []byte("test-secret-bytes")
 	sb := "my-sandbox"
 	port := 9000
 	exp := strconv.FormatUint(^uint64(0), 36)
-	hex8 := ExpectedHex8(Inner(secret, CanonicalBytes(sb, port, exp)))
+	hex8 := ExpectedHex8(Inner(sealed, CanonicalBytes(sb, port, exp)))
 	sig := hex8 + "z"
 
-	v := &Verifier{Keys: map[string][]byte{"z": secret}}
+	v := &Verifier{Keys: map[string][]byte{"z": sealed}}
 	assert.NoError(t, v.VerifySignature(sig, sb, port, exp))
 }
 
@@ -140,11 +140,11 @@ func TestHTTPStatusForIngressErr(t *testing.T) {
 }
 
 func TestCheckIngressSecureAccess(t *testing.T) {
-	secret := []byte("k")
-	v := &Verifier{Keys: map[string][]byte{"z": secret}}
+	sealed := []byte("k")
+	v := &Verifier{Keys: map[string][]byte{"z": sealed}}
 	sb, port := "s", 1
 	e := testExpiresB36(t)
-	sig := ExpectedHex8(Inner(secret, CanonicalBytes(sb, port, e))) + "z"
+	sig := ExpectedHex8(Inner(sealed, CanonicalBytes(sb, port, e))) + "z"
 
 	assert.NoError(t, CheckIngressSecureAccess(IngressAccessInput{
 		Secure:    false,
@@ -156,9 +156,9 @@ func TestCheckIngressSecureAccess(t *testing.T) {
 
 	assert.NoError(t, CheckIngressSecureAccess(IngressAccessInput{
 		Secure:                    true,
-		ExpectedAccessToken:       "tok",
+		ExpectedAccessTicket:      "tok",
 		SecureAccessHeaderPresent: true,
-		RequestedAccessToken:      "tok",
+		RequestedAccessTicket:     "tok",
 		Signature:                 "bad",
 		SandboxID:                 sb,
 		Port:                      port,
@@ -166,9 +166,9 @@ func TestCheckIngressSecureAccess(t *testing.T) {
 
 	assert.ErrorIs(t, CheckIngressSecureAccess(IngressAccessInput{
 		Secure:                    true,
-		ExpectedAccessToken:       "tok",
+		ExpectedAccessTicket:      "tok",
 		SecureAccessHeaderPresent: true,
-		RequestedAccessToken:      "nope",
+		RequestedAccessTicket:     "nope",
 		Signature:                 sig,
 		SandboxID:                 sb,
 		Port:                      port,
@@ -176,32 +176,32 @@ func TestCheckIngressSecureAccess(t *testing.T) {
 	}), ErrSecureHeaderMismatch)
 
 	assert.ErrorIs(t, CheckIngressSecureAccess(IngressAccessInput{
-		Secure:              true,
-		ExpectedAccessToken: "tok",
-		Signature:           sig,
-		ExpiresB36:          e,
-		SandboxID:           sb,
-		Port:                port,
-		Verifier:            nil,
+		Secure:               true,
+		ExpectedAccessTicket: "tok",
+		Signature:            sig,
+		ExpiresB36:           e,
+		SandboxID:            sb,
+		Port:                 port,
+		Verifier:             nil,
 	}), ErrVerifierNotConfigured)
 
 	assert.NoError(t, CheckIngressSecureAccess(IngressAccessInput{
-		Secure:              true,
-		ExpectedAccessToken: "tok",
-		Signature:           sig,
-		ExpiresB36:          e,
-		SandboxID:           sb,
-		Port:                port,
-		Verifier:            v,
+		Secure:               true,
+		ExpectedAccessTicket: "tok",
+		Signature:            sig,
+		ExpiresB36:           e,
+		SandboxID:            sb,
+		Port:                 port,
+		Verifier:             v,
 	}))
 
 	assert.ErrorIs(t, CheckIngressSecureAccess(IngressAccessInput{
-		Secure:              true,
-		ExpectedAccessToken: "tok",
-		Signature:           "",
-		ExpiresB36:          "",
-		SandboxID:           sb,
-		Port:                port,
+		Secure:               true,
+		ExpectedAccessTicket: "tok",
+		Signature:            "",
+		ExpiresB36:           "",
+		SandboxID:            sb,
+		Port:                 port,
 	}), ErrSignatureRequired)
 }
 

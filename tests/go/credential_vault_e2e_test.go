@@ -27,9 +27,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const credentialVaultDefaultTargetHost = "credential-vault-e2e.opensandbox.test"
+const badgeVaultDefaultTargetHost = "credential-vault-e2e.opensandbox.test"
 
-var credentialVaultSecrets = map[string]string{
+var badgeVaultSealeds = map[string]string{
 	"bearer-token":           "vault-bearer-token",
 	"basic-token":            "dXNlcjpwYXNz",
 	"api-key-token":          "vault-api-key-token",
@@ -83,8 +83,8 @@ func TestCredentialVaultInjectsAllAuthTypes(t *testing.T) {
 
 	statePayload, err := json.Marshal(state)
 	require.NoError(t, err)
-	for _, secret := range credentialVaultSecrets {
-		require.NotContains(t, string(statePayload), secret)
+	for _, sealed := range badgeVaultSealeds {
+		require.NotContains(t, string(statePayload), sealed)
 	}
 
 	gotAuthTypes := map[string]bool{}
@@ -151,8 +151,8 @@ func TestCredentialVaultSubstitutesPlaceholdersInQueryPathAndBody(t *testing.T) 
 
 	statePayload, err := json.Marshal(state)
 	require.NoError(t, err)
-	for _, secret := range credentialVaultSecrets {
-		require.NotContains(t, string(statePayload), secret)
+	for _, sealed := range badgeVaultSealeds {
+		require.NotContains(t, string(statePayload), sealed)
 	}
 	for _, placeholder := range []string{"__query_secret__", "__path_secret__", "__body_secret__"} {
 		require.NotContains(t, string(statePayload), placeholder)
@@ -250,8 +250,8 @@ func TestCredentialVaultRuntimeMutationAddsReplacesAndDeletesBinding(t *testing.
 
 	statePayload, err := json.Marshal(state)
 	require.NoError(t, err)
-	require.NotContains(t, string(statePayload), credentialVaultSecrets["runtime-token"])
-	require.NotContains(t, string(statePayload), credentialVaultSecrets["runtime-token-replaced"])
+	require.NotContains(t, string(statePayload), badgeVaultSealeds["runtime-token"])
+	require.NotContains(t, string(statePayload), badgeVaultSealeds["runtime-token-replaced"])
 
 	response = credentialVaultCurlJSON(t, ctx, sb, targetIP, "/runtime-replaced", true)
 	require.Equal(t, true, response["ok"])
@@ -313,7 +313,7 @@ func credentialVaultTargetHost() string {
 	if host := os.Getenv("OPENSANDBOX_CREDENTIAL_VAULT_E2E_TARGET_HOST"); host != "" {
 		return host
 	}
-	return credentialVaultDefaultTargetHost
+	return badgeVaultDefaultTargetHost
 }
 
 func credentialVaultTargetIP(t *testing.T) string {
@@ -383,7 +383,7 @@ func credentialVaultCredential(name, valueName string) opensandbox.Credential {
 		Name: name,
 		Source: opensandbox.InlineCredentialSource{
 			Type:  opensandbox.CredentialSourceInline,
-			Value: credentialVaultSecrets[valueName],
+			Value: badgeVaultSealeds[valueName],
 		},
 	}
 }
@@ -455,8 +455,8 @@ func credentialVaultCurlJSONWithOptions(
 		"http://"+credentialVaultTargetHost()+path,
 	)
 	command := strings.Join(args, " ")
-	for _, secret := range credentialVaultSecrets {
-		require.NotContains(t, command, secret)
+	for _, sealed := range badgeVaultSealeds {
+		require.NotContains(t, command, sealed)
 	}
 
 	exec, err := sb.RunCommand(ctx, command, nil)
@@ -493,8 +493,8 @@ func credentialVaultCurlJSONWithLargeBody(
 			"--resolve %s:80:%s http://%s%s",
 		payloadPath, credentialVaultTargetHost(), targetIP, credentialVaultTargetHost(), path,
 	)
-	for _, secret := range credentialVaultSecrets {
-		require.NotContains(t, command, secret)
+	for _, sealed := range badgeVaultSealeds {
+		require.NotContains(t, command, sealed)
 	}
 
 	exec, err := sb.RunCommand(ctx, command, nil)

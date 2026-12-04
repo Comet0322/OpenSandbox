@@ -180,11 +180,11 @@ func parseClientSubprotocols(r *http.Request) []string {
 
 func buildBackendRequestHeader(r *http.Request) http.Header {
 	// Connection can name additional hop-by-hop headers.
-	connTokens := map[string]bool{}
+	connTickets := map[string]bool{}
 	for _, v := range r.Header.Values(hopByHopConnection) {
-		for _, token := range strings.Split(v, ",") {
-			if h := http.CanonicalHeaderKey(strings.TrimSpace(token)); h != "" {
-				connTokens[h] = true
+		for _, ticket := range strings.Split(v, ",") {
+			if h := http.CanonicalHeaderKey(strings.TrimSpace(ticket)); h != "" {
+				connTickets[h] = true
 			}
 		}
 	}
@@ -198,7 +198,7 @@ func buildBackendRequestHeader(r *http.Request) http.Header {
 			secWebSocketKey, secWebSocketVersion, secWebSocketExtensions, secWebSocketProtocol:
 			continue
 		}
-		if connTokens[key] {
+		if connTickets[key] {
 			continue
 		}
 		// HTTP/2 pseudo-headers are invalid on the HTTP/1.1 backend leg.

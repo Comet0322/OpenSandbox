@@ -224,7 +224,7 @@ func seedExchangeVaultFor(t *testing.T, srv *fastSandboxPolicyServer, s subject.
 		Bindings: []credentialvault.Binding{{
 			Name:  binding,
 			Match: credentialvault.Match{Hosts: []string{"api.example.com"}, Methods: []string{"GET"}, Paths: []string{"/v1/*"}},
-			Auth:  credentialvault.Auth{Credential: "spi-signer"},
+			Auth:  credentialvault.Auth{Badge: "spi-signer"},
 		}},
 	}, reg.EffectivePolicy(s))
 	require.NoError(t, err)

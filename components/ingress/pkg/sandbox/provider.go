@@ -31,7 +31,7 @@ const (
 	sandboxNameIndex = "sandbox-name"
 
 	// AnnotationAccessToken marks a sandbox that requires signed ingress routes when non-empty.
-	AnnotationAccessToken = "opensandbox.io/secure-access-token"
+	AnnotationAccessTicket = "opensandbox.io/secure-access-token"
 )
 
 func (t ProviderType) String() string { return string(t) }

@@ -42,11 +42,11 @@ func TestVerifyRejectsTamperedNamespace(t *testing.T) {
 
 func TestVerifyRejectsNonCanonicalBase64URL(t *testing.T) {
 	verifier := &Verifier{Keys: map[string][]byte{"k": []byte("shared-secret")}}
-	for _, token := range []string{
+	for _, ticket := range []string{
 		"f1.dGVuYW50LWE.c2FuZGJveC0xMjM.44772.k.gtJzW337dCO-kStxh2GPfB",
 		"f1.dGVuYW50LWF.c2FuZGJveC0xMjM.44772.k.gtJzW337dCO-kStxh2GPfA",
 	} {
-		_, err := verifier.Verify(token)
+		_, err := verifier.Verify(ticket)
 		require.ErrorIs(t, err, ErrInvalidScope)
 	}
 }

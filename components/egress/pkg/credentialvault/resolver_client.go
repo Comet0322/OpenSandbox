@@ -99,8 +99,8 @@ type ResolveInput struct {
 	// Subject is the egress-authoritative sandboxId.
 	Subject string
 	// Credential and Binding name the vault credential and binding.
-	Credential string
-	Binding    string
+	Badge   string
+	Binding string
 	// Destination is the intercepted target origin.
 	Destination ResolveDestination
 	// Request is the outbound frame the headers apply to.
@@ -368,7 +368,7 @@ func (c *resolverClient) Resolve(ctx context.Context, input ResolveInput) (*Reso
 func marshalResolveInput(input ResolveInput) ([]byte, error) {
 	nonEmpty := func(value string) bool { return value != "" }
 	switch {
-	case !nonEmpty(input.Subject), !nonEmpty(input.Credential), !nonEmpty(input.Binding):
+	case !nonEmpty(input.Subject), !nonEmpty(input.Badge), !nonEmpty(input.Binding):
 		return nil, resolverErrorf(ResolverInvalidRequest, "subject_credential_binding_required")
 	case input.Destination.Scheme != "http" && input.Destination.Scheme != "https":
 		return nil, resolverErrorf(ResolverInvalidRequest, "destination_scheme_invalid")
@@ -393,9 +393,9 @@ func marshalResolveInput(input ResolveInput) ([]byte, error) {
 		requestHeaders = map[string]string{}
 	}
 	document := resolveRequestDocument{
-		Subject:    input.Subject,
-		Credential: input.Credential,
-		Binding:    input.Binding,
+		Subject: input.Subject,
+		Badge:   input.Badge,
+		Binding: input.Binding,
 		Destination: resolveDestinationDocument{
 			Scheme:    input.Destination.Scheme,
 			Authority: input.Destination.Authority,
@@ -421,7 +421,7 @@ func marshalResolveInput(input ResolveInput) ([]byte, error) {
 
 type resolveRequestDocument struct {
 	Subject     string                      `json:"subject"`
-	Credential  string                      `json:"credential"`
+	Badge       string                      `json:"credential"`
 	Binding     string                      `json:"binding"`
 	Destination resolveDestinationDocument  `json:"destination"`
 	Request     resolveRequestFrameDocument `json:"request"`

@@ -88,7 +88,7 @@ type BatchSandboxReconciler struct {
 	taskSchedulers      sync.Map
 	StatusRVExpectation expectations.ResourceVersionExpectation
 	// ResumePullSecret is the K8s Secret name for pulling snapshot images during resume.
-	ResumePullSecret string
+	ResumePullSealed string
 	// FeatureConfig provides feature configuration loaded from the controller
 	// ConfigMap. Nil uses built-in defaults.
 	FeatureConfig *FeatureConfig

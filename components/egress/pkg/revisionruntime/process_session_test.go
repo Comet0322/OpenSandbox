@@ -60,8 +60,8 @@ func TestProcessSessionProvisioningAndCleanup(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "subject-a", launch.SubjectGeneration)
 	require.NotEmpty(t, launch.ControlGeneration)
-	require.NotEqual(t, launch.ControlGeneration, launch.SessionToken)
-	require.Len(t, launch.SessionToken, 43)
+	require.NotEqual(t, launch.ControlGeneration, launch.SessionTicket)
+	require.Len(t, launch.SessionTicket, 43)
 	require.Equal(t, 4096, launch.MaxSnapshotBytes)
 
 	directory := filepath.Dir(launch.SocketPath)
@@ -81,7 +81,7 @@ func TestProcessSessionProvisioningAndCleanup(t *testing.T) {
 	require.Nil(t, confirmed)
 
 	formatted := fmt.Sprintf("%v %#v", session, session)
-	require.NotContains(t, formatted, launch.SessionToken)
+	require.NotContains(t, formatted, launch.SessionTicket)
 	require.NotContains(t, formatted, launch.SocketPath)
 
 	require.NoError(t, session.Close())
@@ -109,7 +109,7 @@ func TestProcessSessionUsesFreshSessionIdentities(t *testing.T) {
 	secondConfig, err := second.MitmproxyConfig()
 	require.NoError(t, err)
 	require.NotEqual(t, firstConfig.SocketPath, secondConfig.SocketPath)
-	require.NotEqual(t, firstConfig.SessionToken, secondConfig.SessionToken)
+	require.NotEqual(t, firstConfig.SessionTicket, secondConfig.SessionTicket)
 	require.NotEqual(t, firstConfig.ControlGeneration, secondConfig.ControlGeneration)
 }
 
@@ -259,7 +259,7 @@ func TestProcessSessionWaitReadyRequiresFreshEmptyReceiver(t *testing.T) {
 			t.Cleanup(func() { require.NoError(t, session.Close()) })
 			config, err := session.MitmproxyConfig()
 			require.NoError(t, err)
-			serveProcessSessionReadback(t, session, config.SessionToken, test.response)
+			serveProcessSessionReadback(t, session, config.SessionTicket, test.response)
 
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
@@ -291,7 +291,7 @@ func TestProcessSessionCloseFencesSuccessfulReadinessInFlight(t *testing.T) {
 	require.NoError(t, err)
 	started := make(chan struct{})
 	release := make(chan struct{})
-	serveProcessSessionReadback(t, session, config.SessionToken, func(_, _ string) any {
+	serveProcessSessionReadback(t, session, config.SessionTicket, func(_, _ string) any {
 		close(started)
 		<-release
 		return map[string]any{"revision": nil}
@@ -329,7 +329,7 @@ func TestProcessSessionCleanupRefusesReplacementDirectory(t *testing.T) {
 func serveProcessSessionReadback(
 	t *testing.T,
 	session *ProcessSession,
-	token string,
+	ticket string,
 	response func(string, string) any,
 ) *http.Server {
 	t.Helper()
@@ -339,7 +339,7 @@ func serveProcessSessionReadback(
 	require.NoError(t, err)
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/v1/revisions/active" ||
-			r.Header.Get("Authorization") != "Bearer "+token {
+			r.Header.Get("Authorization") != "Bearer "+ticket {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
