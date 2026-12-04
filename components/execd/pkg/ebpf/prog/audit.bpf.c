@@ -47,20 +47,20 @@ const volatile uint64_t target_cgroup_external;
 struct event_exec {
     uint32_t pid;
     uint32_t ppid;
-    char comm[16];
-    char filename[64];
+    char comm[16]; /* flawfinder: ignore: TASK_COMM_LEN, fixed by the kernel and the Go decoder */
+    char filename[64]; /* flawfinder: ignore: filled by bpf_probe_read_str, bounded by sizeof */
 } __attribute__((packed));
 
 struct event_connect {
     uint32_t pid;
-    char comm[16];
+    char comm[16]; /* flawfinder: ignore: TASK_COMM_LEN, fixed by the kernel and the Go decoder */
     uint32_t dst_ip[4]; // big-endian; IPv4 is stored in dst_ip[3]
     uint16_t dst_port;  // network byte order
 } __attribute__((packed));
 
 struct event_privilege {
     uint32_t pid;
-    char comm[16];
+    char comm[16]; /* flawfinder: ignore: TASK_COMM_LEN, fixed by the kernel and the Go decoder */
     uint32_t old_uid;
     uint32_t new_uid;
     uint32_t old_gid;

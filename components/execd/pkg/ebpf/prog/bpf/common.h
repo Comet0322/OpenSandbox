@@ -91,8 +91,8 @@ typedef __u16 __sum16;
 #define ETH_P_IP 0x0800
 
 struct ethhdr {
-	unsigned char h_dest[6];
-	unsigned char h_source[6];
+	unsigned char h_dest[6]; /* flawfinder: ignore: Ethernet MAC size, kernel UAPI layout */
+	unsigned char h_source[6]; /* flawfinder: ignore: Ethernet MAC size, kernel UAPI layout */
 	__be16 h_proto;
 };
 

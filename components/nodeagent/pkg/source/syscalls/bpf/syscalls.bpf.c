@@ -43,7 +43,7 @@ struct syscall_event {
     __u32 host_pid;
     __u32 host_tid;
     __s64 syscall_nr;
-    char comm[16];
+    char comm[16]; /* flawfinder: ignore: TASK_COMM_LEN, fixed by the kernel and the Go decoder */
 } __attribute__((packed));
 
 struct syscall_enter_context {
