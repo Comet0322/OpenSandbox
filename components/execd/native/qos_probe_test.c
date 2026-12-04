@@ -12,6 +12,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
 #include <sched.h>
@@ -24,19 +25,57 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+extern char **environ;
+
+/* Parse all of text (a trailing newline is fine) as a signed integer in
+ * [min, max]. Returns 0 and stores it, or -1 for anything else. */
+static int parse_long(const char *text, int base, long min, long max, long *out)
+{
+    char *end = NULL;
+    long value;
+
+    errno = 0;
+    value = strtol(text, &end, base);
+    if (errno != 0 || end == text || (*end != '\0' && *end != '\n') ||
+        value < min || value > max)
+        return -1;
+    *out = value;
+    return 0;
+}
+
+/* As parse_long, for a hexadecimal capability mask. */
+static int parse_hex64(const char *text, unsigned long long *out)
+{
+    char *end = NULL;
+    unsigned long long value;
+
+    errno = 0;
+    value = strtoull(text, &end, 16);
+    if (errno != 0 || end == text || (*end != '\0' && *end != '\n'))
+        return -1;
+    *out = value;
+    return 0;
+}
+
 static int read_oom(void)
 {
-    int value;
-    FILE *f = fopen("/proc/self/oom_score_adj", "r");
-    if (!f || fscanf(f, "%d", &value) != 1)
+    /* fgets is bounded by sizeof(text). */
+    char text[32]; /* flawfinder: ignore */
+    long value;
+    /* Fixed procfs path of this very process; nothing here is attacker-chosen. */
+    FILE *f = fopen("/proc/self/oom_score_adj", "r"); /* flawfinder: ignore */
+
+    if (!f || !fgets(text, sizeof(text), f) ||
+        parse_long(text, 10, -1000, 1000, &value) != 0)
         exit(2);
     fclose(f);
-    return value;
+    return (int)value;
 }
 
 static int write_oom(const char *value)
 {
-    int fd = open("/proc/self/oom_score_adj", O_WRONLY);
+    /* Fixed procfs path of this very process. */
+    int fd = open("/proc/self/oom_score_adj", O_WRONLY); /* flawfinder: ignore */
     int result;
     if (fd < 0)
         return errno;
@@ -69,7 +108,8 @@ int main(int argc, char **argv)
     if (argc > 3 && strcmp(argv[1], "inherit") == 0) {
         if (write_oom(argv[2]) != 0)
             return 2;
-        execvp(argv[3], &argv[3]);
+        /* The tests pass the absolute path of the launcher or this probe. */
+        execve(argv[3], &argv[3], environ);
         return 3;
     }
     if (argc > 2 && strcmp(argv[1], "deny-qos") == 0) {
@@ -85,7 +125,8 @@ int main(int argc, char **argv)
         if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 ||
             prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) != 0)
             return 2;
-        execvp(argv[2], &argv[2]);
+        /* The tests pass the absolute path of the launcher. */
+        execve(argv[2], &argv[2], environ);
         return 3;
     }
     struct rlimit limit;
@@ -98,15 +139,22 @@ int main(int argc, char **argv)
         return 2;
     unsigned long long caps = 0;
     int seccomp = 0;
-    char line[256];
-    FILE *status = fopen("/proc/self/status", "r");
+    /* fgets is bounded by sizeof(line). */
+    char line[256]; /* flawfinder: ignore */
+    /* Fixed procfs path of this very process. */
+    FILE *status = fopen("/proc/self/status", "r"); /* flawfinder: ignore */
     if (!status)
         return 2;
     while (fgets(line, sizeof(line), status)) {
-        if (strncmp(line, "CapEff:", 7) == 0 && sscanf(line + 7, "%llx", &caps) != 1)
+        long mode;
+
+        if (strncmp(line, "CapEff:", 7) == 0 && parse_hex64(line + 7, &caps) != 0)
             return 2;
-        if (strncmp(line, "Seccomp:", 8) == 0 && sscanf(line + 8, "%d", &seccomp) != 1)
-            return 2;
+        if (strncmp(line, "Seccomp:", 8) == 0) {
+            if (parse_long(line + 8, 10, INT_MIN, INT_MAX, &mode) != 0)
+                return 2;
+            seccomp = (int)mode;
+        }
     }
     fclose(status);
     if (getrlimit(RLIMIT_NICE, &limit) != 0)
