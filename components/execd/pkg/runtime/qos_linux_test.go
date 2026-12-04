@@ -808,6 +808,82 @@ func TestHardeningEntrypointPreservesOverlayPATHLookup(t *testing.T) {
 	}
 }
 
+// The launcher looks a bare command name up in PATH itself, without a shell,
+// and must keep execvp(3)'s rules: a directory with no such file or a file it
+// may not run is skipped, the first runnable match wins, and the error left
+// when nothing runs is EACCES if any entry was denied, else ENOENT.
+func TestHardeningLauncherPATHSearchRules(t *testing.T) {
+	cfg, _ := setupQoSTest(t)
+	cfg.Hardening = &isolation.HardeningConfig{Enabled: true}
+	require.NoError(t, InitHardening(cfg))
+
+	script := []byte("#!/bin/sh\nprintf 'ran:%s' \"$0\"\n")
+	newDir := func() string {
+		dir := t.TempDir()
+		require.NoError(t, os.Chmod(dir, 0o755))
+		return dir
+	}
+	missingDir := newDir()
+	deniedDir := newDir()
+	runnableDir := newDir()
+	earlierDir := newDir()
+	require.NoError(t, os.WriteFile(filepath.Join(deniedDir, "probe-cmd"), script, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(runnableDir, "probe-cmd"), script, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(earlierDir, "probe-cmd"), script, 0o755))
+
+	// Hand the launcher a bare name, as it receives one when the workload's
+	// PATH differs from the one execd resolved the command with.
+	run := func(pathValue string) (string, string, error) {
+		cmd := exec.Command(filepath.Join(runnableDir, "probe-cmd"))
+		policy, err := hardenCmd(cmd, false, false, nil)
+		require.NoError(t, err)
+		defer policy.Close()
+		require.Equal(t, filepath.Join(runnableDir, "probe-cmd"), cmd.Args[4])
+		cmd.Args[4] = "probe-cmd"
+		cmd.Env = []string{"PATH=" + pathValue}
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		err = cmd.Run()
+		return stdout.String(), stderr.String(), err
+	}
+	join := func(dirs ...string) string { return strings.Join(dirs, ":") }
+
+	t.Run("skips-missing-and-denied-directories", func(t *testing.T) {
+		stdout, stderr, err := run(join(missingDir, deniedDir, runnableDir))
+		require.NoError(t, err, "%s", stderr)
+		require.Equal(t, "ran:"+filepath.Join(runnableDir, "probe-cmd"), stdout)
+	})
+	t.Run("first-runnable-match-wins", func(t *testing.T) {
+		stdout, stderr, err := run(join(earlierDir, runnableDir))
+		require.NoError(t, err, "%s", stderr)
+		require.Equal(t, "ran:"+filepath.Join(earlierDir, "probe-cmd"), stdout)
+	})
+	t.Run("empty-entry-is-current-directory", func(t *testing.T) {
+		t.Chdir(runnableDir)
+		stdout, stderr, err := run(join(missingDir, "", deniedDir))
+		require.NoError(t, err, "%s", stderr)
+		require.Equal(t, "ran:probe-cmd", stdout)
+	})
+	for _, tc := range []struct {
+		name string
+		path string
+		want string
+	}{
+		{"denied-wins-over-missing", join(missingDir, deniedDir, missingDir), "Permission denied"},
+		{"not-found", join(missingDir), "No such file or directory"},
+		{"nested-directory-missing", join(missingDir, filepath.Join(missingDir, "nested")), "No such file or directory"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stdout, stderr, err := run(tc.path)
+			var exitErr *exec.ExitError
+			require.ErrorAs(t, err, &exitErr)
+			require.Equal(t, 126, exitErr.ExitCode())
+			require.Empty(t, stdout)
+			require.Contains(t, stderr, "exec probe-cmd: "+tc.want)
+		})
+	}
+}
+
 func TestQoSSupplementaryGroups(t *testing.T) {
 	cfg, probe := setupQoSTest(t)
 	groups := make([]uint32, 128)

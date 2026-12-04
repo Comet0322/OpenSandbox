@@ -39,6 +39,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
+#include <limits.h>
 #include <linux/capability.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
@@ -375,6 +376,77 @@ out:
         log_err("qos: close oom_score_adj", errno);
 }
 
+/*
+ * Run the workload with execve(2) and no shell. The command is the caller's
+ * own: execd hands it over through argv, so it cannot be a fixed path. A
+ * name without a slash is looked up in PATH the way execvp(3) does under
+ * musl (the static builds): EACCES is remembered while the search goes on,
+ * ENOENT and ENOTDIR move to the next entry, any other error stops it, and
+ * a file the kernel will not run (ENOEXEC) is an error rather than a script
+ * handed to /bin/sh. Only returns on failure, with errno set.
+ *
+ * Keep in sync with exec_command in session-gate.c.
+ */
+extern char **environ;
+
+#define EXEC_DEFAULT_PATH \
+    "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+static void exec_command(const char *file, char *const argv[])
+{
+    const char *dirs;
+    /* Every write goes through snprintf with sizeof, and truncation is checked. */
+    char candidate[PATH_MAX]; /* flawfinder: ignore */
+    int saw_eacces = 0;
+    size_t file_len = strlen(file);
+
+    if (file_len == 0) {
+        errno = ENOENT;
+        return;
+    }
+    if (strchr(file, '/') != NULL) {
+        execve(file, argv, environ);
+        return;
+    }
+    if (file_len > NAME_MAX) {
+        errno = ENAMETOOLONG;
+        return;
+    }
+
+    /* PATH is the workload's own environment and decides only where its command
+       is found, as for execvp(3); the result is passed to execve and nothing else. */
+    dirs = getenv("PATH"); /* flawfinder: ignore */
+    if (dirs == NULL)
+        dirs = EXEC_DEFAULT_PATH;
+    errno = ENOENT;
+    for (;;) {
+        size_t dir_len = strcspn(dirs, ":");
+        int len;
+
+        /* An empty entry is the current directory. */
+        if (dir_len == 0)
+            len = snprintf(candidate, sizeof(candidate), "%s", file);
+        else
+            len = snprintf(candidate, sizeof(candidate), "%.*s/%s",
+                           (int)dir_len, dirs, file);
+        if (len < 0 || (size_t)len >= sizeof(candidate)) {
+            errno = ENAMETOOLONG;
+        } else {
+            execve(candidate, argv, environ);
+            if (errno == EACCES)
+                saw_eacces = 1;
+            else if (errno != ENOENT && errno != ENOTDIR &&
+                     errno != ENAMETOOLONG)
+                return;
+        }
+        if (dirs[dir_len] == '\0')
+            break;
+        dirs += dir_len + 1;
+    }
+    if (saw_eacces)
+        errno = EACCES;
+}
+
 int main(int argc, char **argv)
 {
     int policy_fd;
@@ -623,9 +695,9 @@ int main(int argc, char **argv)
     }
 
     if (hdr.flags & FLAG_EXEC_PATH)
-        execv(argv[4], &argv[5]);
+        execve(argv[4], &argv[5], environ);
     else
-        execvp(argv[4], &argv[5]);
+        exec_command(argv[4], &argv[5]);
     int exec_errno = errno;
     if (exec_error_fd >= 0) {
         uint32_t value = (uint32_t)exec_errno;
