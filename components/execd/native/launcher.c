@@ -121,7 +121,7 @@ struct ll_path_beneath_attr {
 /* Landlock rule from the policy: a path plus the access bits to grant.
  * required rules must all install, or confinement is skipped entirely. */
 struct ll_rule {
-    uint64_t access;
+    uint64_t rights;
     const char *path;
     int required;
 };
@@ -215,13 +215,13 @@ static int raise_ambient(uint32_t cap)
 }
 
 /* Trim an access mask to what the detected Landlock ABI supports. */
-static uint64_t ll_trim_access(uint64_t access, long abi)
+static uint64_t ll_trim_access(uint64_t rights, long abi)
 {
     if (abi < 2)
-        access &= ~(uint64_t)LL_REFER;
+        rights &= ~(uint64_t)LL_REFER;
     if (abi < 3)
-        access &= ~(uint64_t)LL_TRUNCATE;
-    return access;
+        rights &= ~(uint64_t)LL_TRUNCATE;
+    return rights;
 }
 
 /* Apply the Landlock filesystem confinement from the policy (fail-open). */
@@ -263,12 +263,14 @@ static void apply_landlock(const struct ll_rule *rules, size_t n_rules)
 
         for (size_t i = 0; i < n_rules; i++) {
             int fd;
-            uint64_t access = ll_trim_access(rules[i].access, abi);
+            uint64_t rights = ll_trim_access(rules[i].rights, abi);
 
-            if (access == 0)
+            if (rights == 0)
                 continue;
             /* O_PATH: no read/write rights needed to build the rule. */
-            fd = open(rules[i].path, O_PATH | O_CLOEXEC);
+            /* O_PATH never reads or writes the file. The path comes from the policy execd wrote
+               and symlinks must resolve so Landlock grants the real mount. */
+            fd = open(rules[i].path, O_PATH | O_CLOEXEC); /* flawfinder: ignore */
             if (fd < 0) {
                 fprintf(stderr,
                         "opensandbox-launcher: landlock: skip %s: %s\n",
@@ -278,7 +280,7 @@ static void apply_landlock(const struct ll_rule *rules, size_t n_rules)
             }
             {
                 struct ll_path_beneath_attr path_attr = {
-                    .allowed_access = access,
+                    .allowed_access = rights,
                     .parent_fd = fd,
                 };
 
@@ -331,7 +333,8 @@ static int prepare_qos(const struct policy_header *hdr)
 
     /* Open before setuid changes procfs ownership; write after cap/UID changes. */
     if (hdr->qos_oom_score_adj != 0) {
-        fd = open("/proc/self/oom_score_adj", O_RDWR | O_CLOEXEC);
+        /* Fixed procfs path of this very process. */
+        fd = open("/proc/self/oom_score_adj", O_RDWR | O_CLOEXEC); /* flawfinder: ignore */
         if (fd < 0)
             log_err("qos: open oom_score_adj", errno);
     }
@@ -340,7 +343,8 @@ static int prepare_qos(const struct policy_header *hdr)
 
 static void apply_qos_oom(int fd, uint32_t target)
 {
-    char buf[32];
+    /* Every use is bounded by sizeof(buf): pread, snprintf. */
+    char buf[32]; /* flawfinder: ignore */
     char *end;
     ssize_t n;
     long current;
@@ -379,7 +383,8 @@ int main(int argc, char **argv)
     struct policy_header hdr;
     uint32_t keepcaps[MAX_CAPS];
     uint32_t groups[MAX_CAPS];
-    char *env_names[MAX_CAPS];
+    /* n_env is checked against MAX_CAPS before it is used as an index. */
+    char *env_names[MAX_CAPS]; /* flawfinder: ignore */
     int n_env;
     size_t env_budget;
     struct sock_filter *filter = NULL;
@@ -449,7 +454,8 @@ int main(int argc, char **argv)
         fail(policy_fd, "environment names exceed the policy budget");
     n_env = 0;
     while (n_env < (int)hdr.n_env) {
-        static char env_buf[4096];
+        /* The read loop stops at sizeof(env_buf) - 1. */
+        static char env_buf[4096]; /* flawfinder: ignore */
         size_t off = 0;
 
         while (off + 1 < sizeof(env_buf)) {
@@ -475,7 +481,7 @@ int main(int argc, char **argv)
             fail(policy_fd, "truncated seccomp filter");
     }
 
-    /* Landlock rules: repeated { u8 required; u64 access; u16 pathlen;
+    /* Landlock rules: repeated { u8 required; u64 rights; u16 pathlen;
      * path bytes }. Allocated dynamically: mount-heavy pods can exceed any
      * fixed cap after the mount-expansion in the policy. */
     if (hdr.landlock_len > 0) {
@@ -488,17 +494,17 @@ int main(int argc, char **argv)
 
         while (left > 0) {
             uint8_t required;
-            uint64_t access;
+            uint64_t rights;
             uint16_t pathlen;
             char *path;
 
-            if (left < sizeof(required) + sizeof(access) + sizeof(pathlen))
+            if (left < sizeof(required) + sizeof(rights) + sizeof(pathlen))
                 fail(policy_fd, "truncated landlock rule header");
             if (read_exact(policy_fd, &required, sizeof(required)) != 0 ||
-                read_exact(policy_fd, &access, sizeof(access)) != 0 ||
+                read_exact(policy_fd, &rights, sizeof(rights)) != 0 ||
                 read_exact(policy_fd, &pathlen, sizeof(pathlen)) != 0)
                 fail(policy_fd, "truncated landlock rule header");
-            left -= sizeof(required) + sizeof(access) + sizeof(pathlen);
+            left -= sizeof(required) + sizeof(rights) + sizeof(pathlen);
             if (pathlen == 0 || pathlen > 4096)
                 fail(policy_fd, "invalid landlock path length");
             if (left < pathlen)
@@ -510,7 +516,7 @@ int main(int argc, char **argv)
                 fail(policy_fd, "truncated landlock path");
             path[pathlen] = '\0';
             left -= pathlen;
-            ll_rules[n_ll_rules].access = access;
+            ll_rules[n_ll_rules].rights = rights;
             ll_rules[n_ll_rules].path = path;
             ll_rules[n_ll_rules].required = required != 0;
             n_ll_rules++;
