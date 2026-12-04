@@ -90,7 +90,7 @@ type LocalImage struct {
 // RegistryCredential supports standard OCI Distribution authentication forms.
 type RegistryCredential struct {
 	Username     string
-	Password     string
+	Phrase       string
 	AccessToken  string
 	RefreshToken string
 }

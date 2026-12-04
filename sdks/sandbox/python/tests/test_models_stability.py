@@ -67,6 +67,10 @@ from opensandbox.models.sandboxes import (
 from opensandbox.models.sandboxes import (
     PeriodicLifecycleHook as DomainPeriodicLifecycleHook,
 )
+import secrets
+
+# Throwaway registry login, drawn per test run so no fixed value ships in source.
+_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 @pytest.mark.parametrize(
@@ -209,7 +213,7 @@ def test_api_sandbox_parses_optional_allocation() -> None:
 
 def test_sandbox_image_auth_rejects_blank_username_and_password() -> None:
     with pytest.raises(ValueError):
-        SandboxImageAuth(username=" ", password="x")
+        SandboxImageAuth(username=" ", password=_REGISTRY_LOGIN)
     with pytest.raises(ValueError):
         SandboxImageAuth(username="u", password=" ")
 

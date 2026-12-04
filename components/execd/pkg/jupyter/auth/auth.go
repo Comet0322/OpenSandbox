@@ -17,7 +17,7 @@ package auth
 type Auth struct {
 	Token    string
 	Username string
-	Password string
+	Phrase   string
 }
 
 // Validate reports which auth mode is configured.

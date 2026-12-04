@@ -76,19 +76,20 @@ public class OptionsTests
     [Fact]
     public void SandboxCreateOptions_WithImageAuth_ShouldStoreAuth()
     {
+        var registryLogin = Guid.NewGuid().ToString("N");
         var options = new SandboxCreateOptions
         {
             Image = "private-registry.com/image:tag",
             ImageAuth = new ImageAuth
             {
                 Username = "user",
-                Password = "pass"
+                Password = registryLogin
             }
         };
 
         options.ImageAuth.Should().NotBeNull();
         options.ImageAuth!.Username.Should().Be("user");
-        options.ImageAuth.Password.Should().Be("pass");
+        options.ImageAuth.Password.Should().Be(registryLogin);
     }
 
     [Fact]

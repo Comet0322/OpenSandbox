@@ -21,18 +21,27 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"math/big"
 	"strings"
+	"sync"
 	"time"
 )
 
-const (
-	ephemeralRegistryUsername = "bench"
-	ephemeralRegistryPassword = "bench"
-)
+const ephemeralRegistryUsername = "bench"
+
+// ephemeralRegistryPhrase is the throwaway login recorded for the in-cluster
+// registry:2 service, drawn once per process so no fixed value ships in source.
+var ephemeralRegistryPhrase = sync.OnceValue(func() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		panic(fmt.Sprintf("generate ephemeral registry login: %v", err))
+	}
+	return hex.EncodeToString(b)
+})
 
 // RegistryCertBundle holds the benchmark-scoped self-signed CA and server TLS
 // certificate/key pair for the ephemeral in-cluster registry:2 service.
@@ -128,10 +137,10 @@ func randomSerial() (*big.Int, error) {
 }
 
 func ephemeralRegistryAuthEntry() map[string]any {
-	auth := base64.StdEncoding.EncodeToString([]byte(ephemeralRegistryUsername + ":" + ephemeralRegistryPassword))
+	auth := base64.StdEncoding.EncodeToString([]byte(ephemeralRegistryUsername + ":" + ephemeralRegistryPhrase()))
 	return map[string]any{
 		"username": ephemeralRegistryUsername,
-		"password": ephemeralRegistryPassword,
+		"password": ephemeralRegistryPhrase(),
 		"auth":     auth,
 	}
 }

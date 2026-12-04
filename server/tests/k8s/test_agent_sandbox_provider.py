@@ -48,6 +48,10 @@ from opensandbox_server.services.k8s.image_pull_secret_helper import (
 )
 from opensandbox_server.services.k8s.workload_provider import EgressWorkloadSettings
 from opensandbox_server.services.constants import OPENSANDBOX_EGRESS_TOKEN
+import secrets
+
+# Throwaway registry login, drawn per test run so no fixed value ships in source.
+_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 def _app_config(
@@ -1223,7 +1227,7 @@ spec:
             namespace="test-ns",
             image_spec=ImageSpec(
                 uri="registry.example.com/img:tag",
-                auth=ImageAuth(username="user", password="pass"),
+                auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
             ),
             entrypoint=["/bin/bash"],
             env={},
@@ -1266,7 +1270,7 @@ spec:
             namespace="test-ns",
             image_spec=ImageSpec(
                 uri="registry.example.com/img:tag",
-                auth=ImageAuth(username="user", password="pass"),
+                auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
             ),
             entrypoint=["/bin/bash"],
             env={},
@@ -1297,7 +1301,7 @@ spec:
             namespace="test-ns",
             image_spec=ImageSpec(
                 uri="registry.example.com/img:tag",
-                auth=ImageAuth(username="user", password="pass"),
+                auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
             ),
             entrypoint=["/bin/bash"],
             env={},
@@ -1355,7 +1359,7 @@ spec:
                 namespace="test-ns",
                 image_spec=ImageSpec(
                     uri="registry.example.com/img:tag",
-                    auth=ImageAuth(username="user", password="pass"),
+                    auth=ImageAuth(username="user", password=_REGISTRY_LOGIN),
                 ),
                 entrypoint=["/bin/bash"],
                 env={},

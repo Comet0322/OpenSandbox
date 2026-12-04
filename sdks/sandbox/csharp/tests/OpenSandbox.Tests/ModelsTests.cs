@@ -282,20 +282,21 @@ public class ModelsTests
     [Fact]
     public void ImageSpec_WithAuth_ShouldStoreCredentials()
     {
+        var registryLogin = Guid.NewGuid().ToString("N");
         var image = new ImageSpec
         {
             Uri = "private-registry.com/image:tag",
             Auth = new ImageAuth
             {
                 Username = "user",
-                Password = "pass"
+                Password = registryLogin
             }
         };
 
         image.Uri.Should().Be("private-registry.com/image:tag");
         image.Auth.Should().NotBeNull();
         image.Auth!.Username.Should().Be("user");
-        image.Auth.Password.Should().Be("pass");
+        image.Auth.Password.Should().Be(registryLogin);
     }
 
     [Fact]

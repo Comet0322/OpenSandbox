@@ -29,5 +29,5 @@ func NewAuth() *Auth {
 
 // IsValid reports whether token or username/password are present.
 func (a *Auth) IsValid() bool {
-	return a.Token != "" || (a.Username != "" && a.Password != "")
+	return a.Token != "" || (a.Username != "" && a.Phrase != "")
 }

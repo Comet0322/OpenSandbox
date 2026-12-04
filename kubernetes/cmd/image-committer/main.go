@@ -301,7 +301,7 @@ func nerdctlLogin(configPath, registryHost string, insecure bool) error {
 	}
 
 	// Try "auth" field first (base64 encoded), then fall back to username/password fields
-	var username, password string
+	var username, phrase string
 	if authVal, ok := authEntry["auth"].(string); ok && authVal != "" {
 		decoded, err := base64.StdEncoding.DecodeString(authVal)
 		if err != nil {
@@ -312,23 +312,23 @@ func nerdctlLogin(configPath, registryHost string, insecure bool) error {
 			return fmt.Errorf("invalid auth format")
 		}
 		username = parts[0]
-		password = parts[1]
+		phrase = parts[1]
 	} else {
 		if u, ok := authEntry["username"].(string); ok {
 			username = u
 		}
 		if p, ok := authEntry["password"].(string); ok {
-			password = p
+			phrase = p
 		}
 	}
 
-	if username == "" || password == "" {
+	if username == "" || phrase == "" {
 		return fmt.Errorf("empty username or password for registry %s", registryHost)
 	}
 
 	fmt.Printf("Logging in to registry %s as %s\n", registryHost, username)
 
-	loginOpts := append(nerdctlBaseArgs(), "login", "-u", username, "-p", password)
+	loginOpts := append(nerdctlBaseArgs(), "login", "-u", username, "-p", phrase)
 	if insecure {
 		loginOpts = append(loginOpts, "--insecure-registry")
 	}

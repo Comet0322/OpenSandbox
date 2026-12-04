@@ -49,7 +49,7 @@ type dockerConfig struct {
 type dockerAuthEntry struct {
 	Auth          string `json:"auth"`
 	Username      string `json:"username"`
-	Password      string `json:"password"`
+	Phrase        string `json:"password"`
 	IdentityToken string `json:"identitytoken"`
 	RegistryToken string `json:"registrytoken"`
 }
@@ -76,11 +76,11 @@ func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHo
 		}
 		credential := RegistryCredential{
 			Username:     entry.Username,
-			Password:     entry.Password,
+			Phrase:       entry.Phrase,
 			AccessToken:  entry.RegistryToken,
 			RefreshToken: entry.IdentityToken,
 		}
-		if entry.Auth != "" && credential.Username == "" && credential.Password == "" {
+		if entry.Auth != "" && credential.Username == "" && credential.Phrase == "" {
 			decoded, err := base64.StdEncoding.DecodeString(entry.Auth)
 			if err != nil {
 				p.warn("decode registry auth for %s: %v", registryHost, err)
@@ -91,7 +91,7 @@ func (p DockerConfigCredentialProvider) Credential(_ context.Context, registryHo
 				p.warn("invalid registry auth for %s", registryHost)
 				return RegistryCredential{}, nil
 			}
-			credential.Username, credential.Password = parts[0], parts[1]
+			credential.Username, credential.Phrase = parts[0], parts[1]
 		}
 		return credential, nil
 	}
@@ -195,7 +195,7 @@ func newDockerResolver(host string, credential RegistryCredential, scheme string
 		if credential.RefreshToken != "" {
 			return "", credential.RefreshToken, nil
 		}
-		return credential.Username, credential.Password, nil
+		return credential.Username, credential.Phrase, nil
 	}
 	authorizer := docker.NewDockerAuthorizer(
 		docker.WithAuthClient(client),

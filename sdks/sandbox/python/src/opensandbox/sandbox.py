@@ -122,7 +122,7 @@ class Sandbox:
     sandbox = await Sandbox.create(
         SandboxImageSpec(
             "my-registry.com/my-image:latest",
-            auth=SandboxImageAuth(username="user", password="pass")
+            auth=SandboxImageAuth(username="user", password=os.environ["REGISTRY_PASSWORD"])
         ),
     )
 

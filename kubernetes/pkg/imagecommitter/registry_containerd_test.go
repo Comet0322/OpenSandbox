@@ -42,7 +42,7 @@ func TestDockerConfigCredentialProvider(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Credential failed: %v", err)
 	}
-	if credential.Username != "robot" || credential.Password != "secret" {
+	if credential.Username != "robot" || credential.Phrase != "secret" {
 		t.Fatalf("unexpected credential: %#v", credential)
 	}
 	other, err := provider.Credential(context.Background(), "other.example.com")

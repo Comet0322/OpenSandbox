@@ -26,6 +26,10 @@ from opensandbox_server.api.schema import CreateSandboxRequest, CreateSandboxRes
 from opensandbox_server.config import AppConfig, DockerConfig, EgressConfig, RuntimeConfig
 from opensandbox_server.services.constants import EGRESS_RULES_ENV
 from opensandbox_server.services.docker import DockerSandboxService
+import secrets
+
+# Throwaway registry login, drawn per test run so no fixed value ships in source.
+_REGISTRY_LOGIN = secrets.token_hex(8)
 
 
 def test_create_sandbox_openapi_describes_synchronous_provisioning(
@@ -230,9 +234,9 @@ def pending_sandbox() -> CreateSandboxResponse:
 @pytest.mark.parametrize(
     ("patch", "location"),
     [
-        ({"image": {"uri": "python:3.11", "auht": {"username": "u", "password": "p"}}}, "image.auht"),
+        ({"image": {"uri": "python:3.11", "auht": {"username": "u", "password": _REGISTRY_LOGIN}}}, "image.auht"),
         (
-            {"image": {"uri": "python:3.11", "auth": {"username": "u", "password": "p", "token": "t"}}},
+            {"image": {"uri": "python:3.11", "auth": {"username": "u", "password": _REGISTRY_LOGIN, "token": "t"}}},
             "image.auth.token",
         ),
         ({"platform": {"os": "linux", "arch": "arm64", "variant": "v8"}}, "platform.variant"),
@@ -326,7 +330,7 @@ def test_create_sandbox_accepts_declared_fields_aliases_and_open_maps(
         headers=auth_headers,
         json={
             **sample_sandbox_request,
-            "image": {"uri": "python:3.11", "auth": {"username": "u", "password": "p"}},
+            "image": {"uri": "python:3.11", "auth": {"username": "u", "password": _REGISTRY_LOGIN}},
             "platform": {"os": "linux", "arch": "arm64"},
             "credentialProxy": {"enabled": True},
             "networkPolicy": {"defaultAction": "deny"},
@@ -341,7 +345,7 @@ def test_create_sandbox_accepts_declared_fields_aliases_and_open_maps(
     assert response.status_code == 202
     parsed = calls[0]
     dumped = parsed.model_dump(by_alias=True, exclude_none=True)
-    assert dumped["image"] == {"uri": "python:3.11", "auth": {"username": "u", "password": "p"}}
+    assert dumped["image"] == {"uri": "python:3.11", "auth": {"username": "u", "password": _REGISTRY_LOGIN}}
     assert dumped["platform"] == {"os": "linux", "arch": "arm64"}
     assert dumped["credentialProxy"] == {"enabled": True}
     assert dumped["resourceLimits"] == {"cpu": "500m", "memory": "512Mi", "vendor.example.com/gpu": "1"}

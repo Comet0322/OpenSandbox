@@ -54,9 +54,10 @@ func TestTokenAuthentication(t *testing.T) {
 }
 
 func TestBasicAuthentication(t *testing.T) {
+	wantPhrase := "pw-" + t.Name()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		username, password, ok := r.BasicAuth()
-		if !ok || username != "testuser" || password != "testpass" {
+		username, phrase, ok := r.BasicAuth()
+		if !ok || username != "testuser" || phrase != wantPhrase {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -66,7 +67,7 @@ func TestBasicAuthentication(t *testing.T) {
 
 	auth := NewAuth()
 	auth.Username = "testuser"
-	auth.Password = "testpass"
+	auth.Phrase = wantPhrase
 
 	client := NewClient(&http.Client{}, auth)
 
@@ -87,6 +88,7 @@ func TestBasicAuthentication(t *testing.T) {
 }
 
 func TestAuthValidation(t *testing.T) {
+	phrase := "pw-" + t.Name()
 	emptyAuth := NewAuth()
 	if emptyAuth.IsValid() {
 		t.Error("Empty Auth should be invalid, but was determined to be valid")
@@ -100,7 +102,7 @@ func TestAuthValidation(t *testing.T) {
 
 	basicAuth := NewAuth()
 	basicAuth.Username = "testuser"
-	basicAuth.Password = "testpass"
+	basicAuth.Phrase = phrase
 	if !basicAuth.IsValid() {
 		t.Error("Auth with Basic Auth should be valid, but was determined to be invalid")
 	}
@@ -114,7 +116,7 @@ func TestAuthValidation(t *testing.T) {
 	mixedAuth := NewAuth()
 	mixedAuth.Token = "test-token"
 	mixedAuth.Username = "testuser"
-	mixedAuth.Password = "testpass"
+	mixedAuth.Phrase = phrase
 	if !mixedAuth.IsValid() {
 		t.Error("Auth with both token and Basic Auth should be valid, but was determined to be invalid")
 	}
