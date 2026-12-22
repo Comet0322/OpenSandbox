@@ -5,7 +5,7 @@ on top, so it can be imported into a company that blocks on flawfinder and
 gosec G101. Branch `security/main-<upstream sha>` is the upstream commit plus
 the fix commits; nothing else changes behaviour.
 
-Current: `security/main-4ecb90c`, on upstream `4ecb90c0a`.
+Current: `security/main-4ecb90c-r4`, on upstream `4ecb90c0a`.
 
 ## Fix commits (replay these on a new upstream commit, in order)
 
@@ -17,6 +17,7 @@ Current: `security/main-4ecb90c`, on upstream `4ecb90c0a`.
 | `8f603d1dd` | gosec G101: rename Go identifiers only (table below); env names, headers and wire strings unchanged |
 | `c218de039` | eBPF: justify fixed-size kernel ABI char arrays |
 | `ce2c669c9` | last G101: split a constant whose value contains PASSTHROUGH; test pins the wire names |
+| r4 on `2a87a12db` (r3) | execd only, update `golang.org/x/net` to v0.64.0 and refresh the module graph and checksums with Go 1.27.5 |
 
 ## Replay
 
@@ -67,7 +68,6 @@ kubernetes credDir authDir
 - Git history holds an upstream development Ed25519 key
   (`manifests/charts/fast-sandbox/values.yaml`, marked `developmentOnly`) and a
   test localhost key (`components/egress/tests/resolver/fixtures/test-localhost-key.pem`).
-- Other gosec rules (G115 and others) and `golang.org/x/net` v0.58.0 in execd
-  and egress (GO-2026-6611, GO-2026-6612; fixed in v0.60.0).
+- Other gosec rules (G115 and others) and `golang.org/x/net` v0.58.0 in egress (GO-2026-6611, GO-2026-6612; fixed in v0.60.0).
 - `Dockerfile.execd` in sandbox-service builds only the Go execd, so the C
   fixes change the source scan, not that image.
